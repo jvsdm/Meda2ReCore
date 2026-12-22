@@ -192,14 +192,7 @@ voltar ela funciona como a peça do bot da `base` (nome, atributos e visual). Um
 terminada junto com as peças. Não reaproveite a chave de um bot para outro bot.
 
 O save é o "save grande" de 64 KB. Um save de 8 KB do Expanded abre e é convertido (o arquivo antigo fica como
-`.8k`). De volta para 8 KB (para o mGBA):
-
-```
-py -3.12 tools/native/save_to_8k.py SLOT.sav --tree <a árvore gerada> --out ANTIGO.sav
-```
-
-As peças de mod são descartadas ali (a ferramenta diz quantas); um Medabot do time usando peça de mod precisa
-tirá-la antes.
+`.8k`). O caminho contrário, um save do PC de volta para 8 KB do GBA, ainda não existe.
 
 ## Conferir um mod
 

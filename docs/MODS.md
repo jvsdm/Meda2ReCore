@@ -813,13 +813,7 @@ A save of one of the game's six rulesets made with mod bots on an earlier versio
 no longer play there, and a save keeps its ruleset (a NEW GAME+ too). To play with mods, start a CUSTOM game.
 
 The save is the 64 KB "big save". An 8 KB save of the Expanded opens and is converted (the old file is kept as
-`.8k`). Back to 8 KB (for mGBA):
-
-```
-py -3.12 tools/native/save_to_8k.py SLOT.sav --tree <the generated tree> --out OLD.sav
-```
-
-Mod parts are dropped there (the tool says how many); a team Medabot wearing a mod part must take it off first.
+`.8k`). The other way, a PC save back to 8 KB for the GBA, is not there yet.
 
 ## Trying a map
 

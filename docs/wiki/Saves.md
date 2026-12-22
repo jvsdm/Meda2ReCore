@@ -25,5 +25,4 @@ so in a save of the game's six rulesets mod parts stay hidden. Details: [Mods re
 
 ## Back to mGBA
 
-The repository has `tools/native/save_to_8k.py`, which turns a PC save back into an 8 KB save. Mod parts are
-dropped there.
+Not yet: a PC save does not go back to an 8 KB save for the GBA.
