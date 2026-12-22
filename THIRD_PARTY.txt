@@ -1,0 +1,30 @@
+Third-party parts of Meda2 ReCore
+===================================
+
+Fonts (their letters are drawn into meda2recore.exe), SIL Open Font License 1.1 (licenses/OFL-1.1.txt):
+
+- Roboto: Copyright 2011 The Roboto Project Authors (https://github.com/googlefonts/roboto-classic)
+- Silkscreen: Copyright 2001 The Silkscreen Project Authors (https://github.com/googlefonts/silkscreen)
+- Atkinson Hyperlegible Next: Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors
+  (https://github.com/googlefonts/atkinson-hyperlegible-next)
+- OpenMono: Copyright 2015-2026, Renzhi Li (aka. Belleve Invis); Copyright 2025, the OpenMono authors
+- Fusion Pixel: Copyright (c) 2022, TakWolf (https://takwolf.com)
+- Noto Sans: Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)
+- Noto Sans JP: (c) 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'
+  (https://github.com/notofonts/noto-cjk)
+
+Button icons:
+
+- Switch Button Icons [Essential pack] (c) 2023 by Gioele Casazza, CC BY 4.0
+  (https://gioele-casazza.itch.io/switch-button-icons-essential-pack). The author is not affiliated with Nintendo.
+- Input Prompts by Kenney (www.kenney.nl), CC0 (https://kenney.nl/assets/input-prompts).
+
+Libraries:
+
+- SDL2 (https://www.libsdl.org), zlib licence (licenses/SDL2-zlib.txt): SDL2.dll.
+- cJSON 1.7.18 by Dave Gamble and contributors, MIT licence (licenses/cJSON-MIT.txt): reads the mods' files.
+- Lua 5.4.7 by Lua.org, PUC-Rio, MIT licence (licenses/Lua-MIT.txt): runs the mods' scripts.
+
+The game's code in meda2recore.exe comes from the decompilation of Medabots - Rokusho Version by the rommer-gba
+contributors, MIT licence (LICENSE.txt). That licence covers the reconstructed source, not the game: the game's
+graphics, sound, text and data are read from the player's own copy and are not in this package.
