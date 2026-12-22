@@ -75,6 +75,15 @@ Rebind them in-game under **OPTIONS > CONTROLS**.
 - **Mods** as plain JSON files: new Medabots and new rulesets, with no ROM editing.
 - **Portable mode**: an empty `portable.txt` next to the exe keeps everything in its folder.
 
+## Meda2Studio
+
+The optional editor for making mods: maps, events and dialogue, Medabots, Medals, battles, shops, music, moves and
+rulesets. Download `meda2studio-<version>-win-x64.zip` from the same release as the game.
+
+Meda2Studio and Meda2 ReCore always go together. Take both from the same release and unzip them in the same place.
+The Studio lands in `meda2recore-<version>\studio` and finds the game in the folder above. If they are from
+different releases, the Studio says so and Play stays off. Windows 10 or later, 64-bit.
+
 ## Documentation
 
 The guide is in [docs/wiki](docs/wiki/Home.md):

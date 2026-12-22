@@ -36,6 +36,15 @@ O **Windows Defender** pode reclamar de um exe sem assinatura que ele ainda não
 - **Mods** em arquivos JSON simples: Medabots e Regras novos, sem mexer na ROM.
 - **Modo portátil**: um `portable.txt` vazio ao lado do exe guarda tudo na pasta dele.
 
+## Meda2Studio
+
+O editor opcional para fazer mods: mapas, eventos e falas, Medabots, Medalhas, lutas, lojas, músicas, golpes e
+Regras. Baixe o `meda2studio-<versão>-win-x64.zip` do mesmo release do jogo.
+
+O Meda2Studio e o Meda2 ReCore andam sempre juntos. Baixe os dois do mesmo release e descompacte no mesmo lugar. O
+Studio fica em `meda2recore-<versão>\studio` e acha o jogo na pasta de cima. Se forem de releases diferentes, o
+Studio avisa e o Jogar fica desligado. Windows 10 ou mais novo, 64 bits.
+
 O guia (em inglês) está em [docs/wiki](docs/wiki/Home.md). A referência dos mods em português está em
 [docs/MODS.pt-BR.md](docs/MODS.pt-BR.md).
 
