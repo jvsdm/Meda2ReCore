@@ -576,7 +576,7 @@ void VBlankIntrWait(void) {
 
 // The release's version, kept as one string in the exe: Meda2Studio reads it there (without starting the game) and
 // warns when the two are not from the same release. --version prints it.
-#define PORT_VERSION "1.0"
+#define PORT_VERSION "1.1-beta-1"
 const char gPortVersion[] = "MEDA2RECORE_VERSION=" PORT_VERSION;
 
 static void exe_dir_path(char *out, size_t n, const char *name) {

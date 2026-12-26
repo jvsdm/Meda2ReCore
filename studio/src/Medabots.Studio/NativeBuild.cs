@@ -10,11 +10,19 @@ public static class NativeBuild
 {
     private static readonly byte[] Marker = "MEDA2RECORE_VERSION="u8.ToArray();
 
-    /// <summary>This Studio's release ("1.0").</summary>
+    /// <summary>This Studio's release, the csproj's Version ("1.0", "1.1-beta-1"); without the build's "+commit".</summary>
     public static string StudioVersion
     {
         get
         {
+            var info = typeof(NativeBuild).Assembly
+                .GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
+                .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion;
+            if (!string.IsNullOrEmpty(info))
+            {
+                return info.Split('+')[0];
+            }
+
             var v = typeof(NativeBuild).Assembly.GetName().Version;
             return v is null ? "?" : $"{v.Major}.{v.Minor}";
         }
