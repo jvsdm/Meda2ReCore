@@ -1,0 +1,22 @@
+Meda2Studio {VERSION}
+===============
+
+O editor de mods do Meda2 ReCore: mapas, eventos e falas, Medabots, Medalhas, lutas, lojas, músicas, golpes e
+Regras. É opcional: só precisa dele quem quer fazer mods.
+
+O Meda2Studio e o Meda2 ReCore andam sempre juntos. Use o Studio com o Meda2 ReCore do mesmo release:
+
+1. Baixe o meda2recore-{VERSION}-win32.zip e o meda2studio-{VERSION}-win-x64.zip do mesmo release.
+2. Descompacte os dois no mesmo lugar. O Studio fica em meda2recore-{VERSION}\studio, ao lado do jogo.
+3. Abra o studio\Meda2Studio.exe. Ele acha o meda2recore.exe na pasta de cima.
+
+Se o jogo e o Studio forem de releases diferentes, o Studio avisa e o Jogar fica desligado. Baixe os dois de novo,
+do mesmo release.
+
+O Studio lê os dados do jogo da sua própria ROM, como o jogo. Ele não traz nenhuma parte do jogo.
+
+Windows 10 ou mais novo, 64 bits. As configurações ficam em %APPDATA%\Meda2Studio.
+
+Como um mod é organizado: docs\MODS.pt-BR.md e docs\wiki\Mods-Cookbook.md, na pasta do jogo.
+
+Bugs e ideias: https://github.com/jvsdm/Meda2ReCore/issues

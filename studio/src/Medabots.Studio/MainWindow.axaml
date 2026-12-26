@@ -1,0 +1,280 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:Medabots.Studio"
+        x:Class="Medabots.Studio.MainWindow"
+        Title="Meda2Studio"
+        Width="1440" Height="920" MinWidth="980" MinHeight="620">
+    <Window.Resources>
+        <!-- icons: 24x24 strokes, drawn with the button's foreground -->
+        <StreamGeometry x:Key="IconNew">M6 3h8l5 5v13H6z M14 3v5h5 M12.5 11v7 M9 14.5h7</StreamGeometry>
+        <StreamGeometry x:Key="IconOpen">M3 6h6l2 2h10v11H3z</StreamGeometry>
+        <StreamGeometry x:Key="IconSave">M5 4h11l3 3v13H5z M8 4v5h7V4 M8 14h8v6H8z</StreamGeometry>
+        <StreamGeometry x:Key="IconBuild">M14 4l6 6-3 3-6-6z M11 7L3 15l3 3 8-8 M5 17l-2 4 4-2</StreamGeometry>
+        <StreamGeometry x:Key="IconPlay">M7 4l13 8-13 8z</StreamGeometry>
+        <StreamGeometry x:Key="IconUndo">M9 6L4 11l5 5 M4 11h10a5 5 0 0 1 0 10h-3</StreamGeometry>
+        <StreamGeometry x:Key="IconRedo">M15 6l5 5-5 5 M20 11H10a5 5 0 0 0 0 10h3</StreamGeometry>
+        <StreamGeometry x:Key="IconSelect">M4 4h4 M11 4h3 M17 4h3v3 M20 10v3 M20 16v4h-3 M14 20h-3 M8 20H4v-3 M4 14v-3 M4 8V4</StreamGeometry>
+        <StreamGeometry x:Key="IconPencil">M4 20l1-4L16 5l3 3L8 19z M14 7l3 3</StreamGeometry>
+        <StreamGeometry x:Key="IconEraser">M9 20h11 M4 15l9-9 6 6-8 8H9z M8 11l6 6</StreamGeometry>
+        <StreamGeometry x:Key="IconRect">M4 6h16v12H4z</StreamGeometry>
+        <StreamGeometry x:Key="IconBucket">M5 11l7-7 7 7-7 7z M5 11h14 M20 15c0 2 1 3 1 4a1 1 0 0 1-2 0c0-1 1-2 1-4z</StreamGeometry>
+        <StreamGeometry x:Key="IconPicker">M14 4l6 6-2 2-6-6z M13 8l-8 8v3h3l8-8</StreamGeometry>
+        <StreamGeometry x:Key="IconAdd">M12 5v14 M5 12h14</StreamGeometry>
+        <StreamGeometry x:Key="IconDelete">M5 7h14 M10 4h4 M7 7l1 13h8l1-13 M10 10v7 M14 10v7</StreamGeometry>
+    </Window.Resources>
+    <Window.Styles>
+        <Style Selector="Path.icon">
+            <Setter Property="Width" Value="18" />
+            <Setter Property="Height" Value="18" />
+            <Setter Property="Stretch" Value="Uniform" />
+            <Setter Property="StrokeThickness" Value="1.7" />
+            <Setter Property="StrokeLineCap" Value="Round" />
+            <Setter Property="StrokeJoin" Value="Round" />
+            <Setter Property="Stroke" Value="{Binding $parent[ContentControl].Foreground}" />
+        </Style>
+        <Style Selector="Button.bar, ToggleButton.bar">
+            <Setter Property="Padding" Value="8,6" />
+            <Setter Property="Margin" Value="0,0,3,0" />
+        </Style>
+        <Style Selector="TabItem">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="MinHeight" Value="32" />
+            <Setter Property="Padding" Value="10,0" />
+        </Style>
+        <Style Selector="TextBlock.sep">
+            <Setter Property="Margin" Value="10,0,6,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Opacity" Value="0.7" />
+        </Style>
+    </Window.Styles>
+    <DockPanel>
+        <Menu DockPanel.Dock="Top">
+            <MenuItem Header="_File">
+                <MenuItem Header="_New project from ROM…" InputGesture="Ctrl+N" Click="OnNew" />
+                <MenuItem Header="_Open project…" InputGesture="Ctrl+O" Click="OnOpen" />
+                <Separator />
+                <MenuItem Header="New mo_d (Meda2 ReCore)…" Click="OnNewMod" />
+                <MenuItem Header="Open mo_d (Meda2 ReCore)…" InputGesture="Ctrl+Shift+O" Click="OnOpenMod" />
+                <MenuItem Header="Your original _ROM (for mods)…" Click="OnPickBaseRom" />
+                <MenuItem Header="Package the mod (.zip)…" Click="OnPackageMod" />
+                <MenuItem Header="Snapshot the mod (dated .zip in studio/snapshots)" Click="OnSnapshotMod" />
+                <MenuItem Header="Compare with another mod folder…" Click="OnCompareMods" />
+                <MenuItem Header="Compare two ROMs (tables and bytes)…" Click="OnCompareRoms" />
+                <MenuItem Header="The game's lines as a sheet (CSV or PO)…" Click="OnExportGameLines" />
+                <MenuItem Header="Read the game's lines back (CSV or PO)…" Click="OnImportGameLines" />
+                <Separator />
+                <MenuItem Header="New _map…" InputGesture="Ctrl+M" Click="OnNewMap" />
+                <MenuItem Header="_Save" InputGesture="Ctrl+S" Click="OnSave" />
+                <Separator />
+                <MenuItem Header="_Build" InputGesture="F5" Click="OnBuild" />
+                <MenuItem Header="_Play (mod in Meda2 ReCore; ROM: build + play)" InputGesture="F6" Click="OnPlay" />
+                <Separator />
+                <MenuItem Header="E_xit" Click="OnExit" />
+            </MenuItem>
+            <MenuItem Header="_Edit">
+                <MenuItem Header="_Undo" InputGesture="Ctrl+Z" Click="OnUndo" />
+                <MenuItem Header="_Redo" InputGesture="Ctrl+Y" Click="OnRedo" />
+                <Separator />
+                <MenuItem Header="Cu_t" InputGesture="Ctrl+X" Click="OnCut" />
+                <MenuItem Header="_Copy" InputGesture="Ctrl+C" Click="OnCopy" />
+                <MenuItem Header="_Paste" InputGesture="Ctrl+V" Click="OnPaste" />
+                <MenuItem Header="_Delete" InputGesture="Delete" Click="OnDelete" />
+                <Separator />
+                <MenuItem Header="_Find everywhere…" InputGesture="Ctrl+Shift+F" HotKey="Ctrl+Shift+F" Click="OnFind" />
+            </MenuItem>
+            <MenuItem Header="_Database">
+                <MenuItem Header="_Medabots and parts…" InputGesture="F2" HotKey="F2" Click="OnDatabase" />
+                <MenuItem Header="_Sprites and portraits (mod)…" InputGesture="F3" HotKey="F3" Click="OnModArt" />
+                <MenuItem Header="Mo_ves (mod: anim/seq)…" InputGesture="F4" HotKey="F4" Click="OnModMoves" />
+                <MenuItem Header="Pos_es (mod: anim/poses)…" InputGesture="Ctrl+Shift+P" HotKey="Ctrl+Shift+P" Click="OnModPoses" />
+        <MenuItem Header="_Robattles (battles/NNN.json)…" InputGesture="F7" HotKey="F7" Click="OnModBattles" />
+                <MenuItem Header="_Problems of the mod…" InputGesture="F8" HotKey="F8" Click="OnProblems" />
+                <MenuItem Header="M_edals (mod: medals/)…" InputGesture="F9" HotKey="F9" Click="OnModMedals" />
+                <MenuItem Header="S_hops (mod: shops/)…" InputGesture="F11" HotKey="F11" Click="OnModShops" />
+                <MenuItem Header="Scenes and scr_ipts (mod: main.lua, events/)…" InputGesture="F12" HotKey="F12" Click="OnModScripts" />
+                <Separator />
+                <MenuItem Header="_Lines (mod: lang/*/messages.txt)…" InputGesture="Ctrl+Shift+L" HotKey="Ctrl+Shift+L" Click="OnModLines" />
+                <MenuItem Header="M_usic…" InputGesture="Ctrl+Shift+U" HotKey="Ctrl+Shift+U" Click="OnMusic" />
+                <MenuItem Header="S_kills and parts (attacks side by side)…" InputGesture="Ctrl+Shift+K" HotKey="Ctrl+Shift+K" Click="OnSkills" />
+                <MenuItem Header="Glossar_y (names in every language)…" InputGesture="Ctrl+Shift+G" HotKey="Ctrl+Shift+G" Click="OnGlossary" />
+                <MenuItem Header="R_OM inspector (bytes, names, pointers)…" InputGesture="Ctrl+Shift+R" HotKey="Ctrl+Shift+R" Click="OnRomInspector" />
+                <Separator />
+                <MenuItem Header="Mod se_ttings (rulesets, start)…" InputGesture="Ctrl+Shift+T" HotKey="Ctrl+Shift+T" Click="OnModSettings" />
+            </MenuItem>
+            <MenuItem Header="_Mode">
+                <MenuItem Header="_Layers" InputGesture="Ctrl+1" Click="OnModeLayers" />
+                <MenuItem Header="_Collision" InputGesture="Ctrl+2" Click="OnModeCollision" />
+                <MenuItem Header="_Events" InputGesture="Ctrl+3" Click="OnModeEvents" />
+            </MenuItem>
+        </Menu>
+        <Border DockPanel.Dock="Top" Padding="8,6" BorderThickness="0,0,0,1"
+                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+            <WrapPanel Orientation="Horizontal">
+                <local:SearchDropDown x:Name="MapPicker" Width="340" Margin="0,0,10,0"
+                                      ToolTip.Tip="The map to edit: open the list and type to search (Ctrl+P)" />
+                <Button Classes="bar" ToolTip.Tip="New project from an original ROM" Click="OnNew"><Path Classes="icon" Data="{StaticResource IconNew}" /></Button>
+                <Button Classes="bar" ToolTip.Tip="Open project" Click="OnOpen"><Path Classes="icon" Data="{StaticResource IconOpen}" /></Button>
+                <Button Classes="bar" ToolTip.Tip="Open a mod of Meda2 ReCore (a folder with manifest.json)" Click="OnOpenMod">
+                    <StackPanel Orientation="Horizontal" Spacing="4"><Path Classes="icon" Data="{StaticResource IconOpen}" /><TextBlock Text="Mod" /></StackPanel></Button>
+                <Button x:Name="SaveButton" Classes="bar" ToolTip.Tip="Save (Ctrl+S)" Click="OnSave" IsEnabled="False"><Path Classes="icon" Data="{StaticResource IconSave}" /></Button>
+                <Button x:Name="BuildButton" Classes="bar" ToolTip.Tip="Build the ROM and the patch" Click="OnBuild" IsEnabled="False"><Path Classes="icon" Data="{StaticResource IconBuild}" /></Button>
+                <Button x:Name="PlayButton" Classes="bar" ToolTip.Tip="Play (F6). A mod: saves and opens Meda2 ReCore on this map, at the last clicked tile. A ROM project: builds and opens the emulator" Click="OnPlay" IsEnabled="False"><Path Classes="icon" Data="{StaticResource IconPlay}" /></Button>
+                <TextBlock Classes="sep" Text="|" />
+                <Button Classes="bar" ToolTip.Tip="Undo (Ctrl+Z)" Click="OnUndo"><Path Classes="icon" Data="{StaticResource IconUndo}" /></Button>
+                <Button Classes="bar" ToolTip.Tip="Redo (Ctrl+Y)" Click="OnRedo"><Path Classes="icon" Data="{StaticResource IconRedo}" /></Button>
+                <TextBlock Classes="sep" Text="Mode" />
+                <ToggleButton x:Name="ModeLayers" Classes="bar" Content="Layers" IsChecked="True" Click="OnMode" ToolTip.Tip="Paint tiles (Ctrl+1)" />
+                <ToggleButton x:Name="ModeCollision" Classes="bar" Content="Collision" Click="OnMode" ToolTip.Tip="Paint walls and actions, 16 px cells (Ctrl+2)" />
+                <ToggleButton x:Name="ModeEvents" Classes="bar" Content="Events" Click="OnMode" ToolTip.Tip="Warps, NPCs and signs (Ctrl+3)" />
+                <TextBlock Classes="sep" Text="Tools" />
+                <ToggleButton x:Name="ToolSelect" Classes="bar" ToolTip.Tip="Select (M): drag a rectangle; Ctrl+C copy, Ctrl+X cut, Del clear, Ctrl+V paste" Click="OnTool"><Path Classes="icon" Data="{StaticResource IconSelect}" /></ToggleButton>
+                <ToggleButton x:Name="ToolPencil" Classes="bar" IsChecked="True" ToolTip.Tip="Pencil (B)" Click="OnTool"><Path Classes="icon" Data="{StaticResource IconPencil}" /></ToggleButton>
+                <ToggleButton x:Name="ToolEraser" Classes="bar" ToolTip.Tip="Eraser (E)" Click="OnTool"><Path Classes="icon" Data="{StaticResource IconEraser}" /></ToggleButton>
+                <ToggleButton x:Name="ToolRect" Classes="bar" ToolTip.Tip="Rectangle (R)" Click="OnTool"><Path Classes="icon" Data="{StaticResource IconRect}" /></ToggleButton>
+                <ToggleButton x:Name="ToolBucket" Classes="bar" ToolTip.Tip="Bucket fill (G)" Click="OnTool"><Path Classes="icon" Data="{StaticResource IconBucket}" /></ToggleButton>
+                <ToggleButton x:Name="ToolPicker" Classes="bar" ToolTip.Tip="Picker (I)" Click="OnTool"><Path Classes="icon" Data="{StaticResource IconPicker}" /></ToggleButton>
+                <TextBlock Classes="sep" Text="Layer" />
+                <ComboBox x:Name="LayerBox" SelectedIndex="1" Width="170" SelectionChanged="OnLayerChanged">
+                    <ComboBoxItem Content="1 · front" />
+                    <ComboBoxItem Content="2 · middle" />
+                    <ComboBoxItem Content="3 · ground" />
+                </ComboBox>
+                <CheckBox x:Name="Show1" Content="1" IsChecked="True" Margin="8,0,0,0" IsCheckedChanged="OnViewChanged" />
+                <CheckBox x:Name="Show2" Content="2" IsChecked="True" IsCheckedChanged="OnViewChanged" />
+                <CheckBox x:Name="Show3" Content="3" IsChecked="True" IsCheckedChanged="OnViewChanged" />
+                <CheckBox x:Name="DimOthers" Content="Dim others" Margin="4,0,0,0" IsCheckedChanged="OnViewChanged" />
+                <CheckBox x:Name="ShowGrid" Content="Grid" IsChecked="True" Margin="4,0,0,0" IsCheckedChanged="OnViewChanged"
+                          ToolTip.Tip="The 16 px grid: one square is one tile the player walks" />
+                <CheckBox x:Name="Snap16" Content="16 px brush" IsChecked="True" Margin="4,0,0,0"
+                          ToolTip.Tip="Pick and paint whole 16 px tiles (2×2 cells of 8 px), as the game's maps are drawn. Off: single 8 px cells" />
+                <CheckBox x:Name="ShowNpcs" Content="NPCs" IsChecked="True" Margin="4,0,0,0" IsCheckedChanged="OnViewChanged"
+                          ToolTip.Tip="Draw the NPCs with their sprites in every mode (as RPG Maker shows events)" />
+                <TextBlock Classes="sep" Text="Zoom" />
+                <Slider x:Name="ZoomSlider" Minimum="1" Maximum="6" Value="2" TickFrequency="1" IsSnapToTickEnabled="True"
+                        Width="100" ValueChanged="OnZoomChanged" />
+            </WrapPanel>
+        </Border>
+
+        <Border DockPanel.Dock="Bottom" Padding="8,4" BorderThickness="0,1,0,0"
+                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+            <TextBlock x:Name="StatusText" Text="Open a project, or create one from an original ROM." />
+        </Border>
+
+        <Grid ColumnDefinitions="*,4,340">
+            <ScrollViewer x:Name="MapScroll" Grid.Column="0" HorizontalScrollBarVisibility="Auto"
+                          VerticalScrollBarVisibility="Auto" Background="#202020">
+                <LayoutTransformControl x:Name="MapZoom" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16">
+                    <Image x:Name="MapImage" Stretch="None" RenderOptions.BitmapInterpolationMode="None"
+                           PointerPressed="OnMapPressed" PointerMoved="OnMapMoved" PointerReleased="OnMapReleased" />
+                </LayoutTransformControl>
+            </ScrollViewer>
+            <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+            <DockPanel Grid.Column="2">
+            <!-- what the brush paints -->
+            <Border DockPanel.Dock="Top" Margin="6,6,6,0" Padding="8" CornerRadius="4"
+                    Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="Brush" FontWeight="SemiBold" Margin="0,0,0,4" />
+                    <Border DockPanel.Dock="Left" Width="104" Height="72" Background="#202020" Margin="0,0,8,0">
+                        <Image x:Name="BrushImage" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="None" MaxWidth="104" MaxHeight="72" />
+                    </Border>
+                    <TextBlock x:Name="BrushText" TextWrapping="Wrap" VerticalAlignment="Center" Text="tile 1" />
+                </DockPanel>
+            </Border>
+            <Grid>
+                <TabControl x:Name="LeftTabs" Margin="4">
+                    <TabItem Header="Tiles">
+                        <DockPanel>
+                            <CheckBox x:Name="BlockView" DockPanel.Dock="Top" IsChecked="True" Content="Pieces of the maps (as drawn)" Click="OnBlockViewChanged"
+                                      ToolTip.Tip="The 16 px blocks the maps of this tileset use, each once, where the map has it: a TV or a bed stays whole and in its colours. Layers 1 + 2: furniture (both layers painted together); layer 3: the ground. Off: the raw 8 px tiles of the tileset" />
+                            <DockPanel DockPanel.Dock="Top" Margin="0,2">
+                                <TextBlock Text="Pieces from" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                <local:SearchDropDown x:Name="PiecesFrom"
+                                                      ToolTip.Tip="Any map of the mod or of the 2 Core: its pieces show below. A piece of another tileset comes into this map's when picked (its tiles added, this map's closest colours)" />
+                            </DockPanel>
+                            <TextBlock x:Name="PiecesHint" DockPanel.Dock="Top" IsVisible="False" TextWrapping="Wrap" Opacity="0.75"
+                                       Text="The 2 Core's maps come with your original ROM: File > Your original ROM (for mods)." />
+                            <Button x:Name="RemoveUnusedButton" DockPanel.Dock="Top" Content="Remove unused tiles" Click="OnRemoveUnusedTiles" Margin="0,2"
+                                    ToolTip.Tip="Takes out the tiles no map of this tileset uses (nor its saved pieces), to make room for pieces of other maps. The maps look the same." />
+                            <Button x:Name="FreeColoursButton" DockPanel.Dock="Top" Content="Free colours (no tile or bank limit)" Click="OnFreeColours" Margin="0,2"
+                                    ToolTip.Tip="Turns this map's tileset into one of its own in free colours, as RPG Maker: every tile in its own colours, no 896-tile limit, no colour banks; it looks the same (water and the fades too). Other maps of the tileset stay as they are. Mods of Meda2 ReCore only." />
+                            <Button x:Name="ImportPngButton" DockPanel.Dock="Top" Content="Import PNG into this tileset…" Click="OnImportPng" Margin="0,2"
+                                    ToolTip.Tip="Your own art (a sofa, a sign, a tree) joins this map's tileset: cut in 8 px tiles, colours into the banks the maps leave free (the game's colours reused where they match). Then it is in the palette and in Stamps. Mods only." />
+                            <StackPanel x:Name="BankRow" DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,4">
+                                <TextBlock Text="Bank" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                <NumericUpDown x:Name="BankBox" Minimum="0" Maximum="13" Value="0" Width="110"
+                                               FormatString="0" ValueChanged="OnBankChanged" />
+                                <ToggleButton x:Name="FlipH" Content="H" Margin="8,0,4,0" ToolTip.Tip="Flip horizontally" />
+                                <ToggleButton x:Name="FlipV" Content="V" ToolTip.Tip="Flip vertically" />
+                            </StackPanel>
+                            <CheckBox x:Name="NineSlice" DockPanel.Dock="Top" Content="Stretch block with the rectangle (9-slice)" IsChecked="True"
+                                      ToolTip.Tip="Copy a finished piece of road, plaza or lake with its borders (Select, Ctrl+C, at least 3×3), then drag the rectangle: corners stay at the corners, edges repeat along the sides, the middle fills the inside" />
+                            <CheckBox x:Name="AutoBorders" DockPanel.Dock="Top" Content="Auto borders on the ground (experimental)"
+                                      ToolTip.Tip="After painting the ground, the cells around get edges seen next to the painted cell in the maps of this tileset. Works partly: the game's ground mixes shadows and decorations." />
+                            <TextBlock x:Name="TileInfo" DockPanel.Dock="Bottom" Margin="0,4" TextWrapping="Wrap" Text="Pick a tile (drag for a block)." />
+                            <ScrollViewer HorizontalScrollBarVisibility="Auto">
+                                <LayoutTransformControl x:Name="TilesetZoom">
+                                    <Image x:Name="TilesetImage" Stretch="None" HorizontalAlignment="Left"
+                                           RenderOptions.BitmapInterpolationMode="None"
+                                           PointerPressed="OnTilesetPressed" PointerMoved="OnTilesetMoved" PointerReleased="OnTilesetReleased" />
+                                </LayoutTransformControl>
+                            </ScrollViewer>
+                        </DockPanel>
+                    </TabItem>
+                    <TabItem Header="Objects">
+                        <DockPanel>
+                            <TextBlock x:Name="ObjectInfo" DockPanel.Dock="Bottom" Margin="0,4" TextWrapping="Wrap"
+                                       Text="Objects of the maps that use this tileset. Pick one and paint: layers 1 and 2 together." />
+                            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                                <LayoutTransformControl x:Name="ObjectsZoom">
+                                    <Image x:Name="ObjectsImage" Stretch="None" HorizontalAlignment="Left"
+                                           RenderOptions.BitmapInterpolationMode="None" PointerPressed="OnObjectPressed" />
+                                </LayoutTransformControl>
+                            </ScrollViewer>
+                        </DockPanel>
+                    </TabItem>
+                    <TabItem Header="Collision">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Margin="0,4" TextWrapping="Wrap"
+                                       Text="Value painted in Collision mode. 0 = walk, 1 = wall; the others are actions (warp tiles, counters, ladders…)." />
+                            <ListBox x:Name="CollisionList" SelectionChanged="OnCollisionValue" />
+                        </DockPanel>
+                    </TabItem>
+                    <TabItem Header="Stamps">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Margin="0,4" TextWrapping="Wrap" Opacity="0.85"
+                                       Text="Pieces of map to paint again. Select a piece (Select tool, M), name it and save. It keeps the layers shown: untick 3 to leave the ground out." />
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                                <Button DockPanel.Dock="Right" Content="Save selection" Margin="6,0,0,0" Click="OnSaveStamp" />
+                                <TextBox x:Name="StampName" Watermark="Name (TV, bed…)" />
+                            </DockPanel>
+                            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,6,0,0" Spacing="6">
+                                <Button Content="Delete" Click="OnDeleteStamp" ToolTip.Tip="Delete the stamp picked in the list" />
+                                <TextBlock x:Name="StampInfo" VerticalAlignment="Center" Opacity="0.75" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <ListBox x:Name="StampList" SelectionChanged="OnStampPicked" />
+                        </DockPanel>
+                    </TabItem>
+                </TabControl>
+                <DockPanel x:Name="EventsPanel" Margin="6" IsVisible="False">
+                    <TextBlock DockPanel.Dock="Top" Text="Events" FontWeight="SemiBold" Margin="0,0,0,4" />
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,6">
+                        <Button Classes="bar" ToolTip.Tip="Add a warp at the last clicked cell" Click="OnAddWarp">
+                            <StackPanel Orientation="Horizontal" Spacing="4"><Path Classes="icon" Data="{StaticResource IconAdd}" /><TextBlock Text="Warp" /></StackPanel></Button>
+                        <Button Classes="bar" ToolTip.Tip="Add an NPC / trigger" Click="OnAddNpc">
+                            <StackPanel Orientation="Horizontal" Spacing="4"><Path Classes="icon" Data="{StaticResource IconAdd}" /><TextBlock Text="NPC" /></StackPanel></Button>
+                        <Button Classes="bar" ToolTip.Tip="Add a sign" Click="OnAddSign">
+                            <StackPanel Orientation="Horizontal" Spacing="4"><Path Classes="icon" Data="{StaticResource IconAdd}" /><TextBlock Text="Sign" /></StackPanel></Button>
+                        <Button Classes="bar" ToolTip.Tip="Delete the selected event (Del)" Click="OnDeleteEvent"><Path Classes="icon" Data="{StaticResource IconDelete}" /></Button>
+                    </StackPanel>
+                    <ListBox x:Name="EventList" DockPanel.Dock="Top" Height="230" SelectionChanged="OnEventListSelected" />
+                    <TextBlock x:Name="PropsTitle" DockPanel.Dock="Top" Text="Properties" FontWeight="SemiBold" Margin="0,10,0,4" />
+                    <ScrollViewer>
+                        <StackPanel x:Name="PropsPanel" Spacing="4" />
+                    </ScrollViewer>
+                </DockPanel>
+            </Grid>
+            </DockPanel>
+        </Grid>
+    </DockPanel>
+</Window>

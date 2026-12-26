@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Mbtool/Mbtool.csproj" />
+    <Project Path="src/Medabots.Data/Medabots.Data.csproj" />
+    <Project Path="src/Medabots.Studio/Medabots.Studio.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Medabots.Data.Tests/Medabots.Data.Tests.csproj" />
+  </Folder>
+</Solution>

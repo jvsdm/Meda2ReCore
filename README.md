@@ -105,7 +105,8 @@ are in `mods_example/`. Start with the [Mods cookbook](docs/wiki/Mods-Cookbook.m
 ## Source code
 
 The source code is in [`source/`](source/SOURCE.md): the decompilation, the PC port and its tools. It holds
-no part of the game: the maps and graphics are read from your ROM.
+no part of the game: the maps and graphics are read from your ROM. You can build the game yourself from it (see
+SOURCE.md). Meda2Studio's source is in [`studio/`](studio/SOURCE.md).
 
 ## Bugs
 

@@ -1,0 +1,14 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Catalog\map_names.json" LogicalName="Medabots.Data.Catalog.map_names.json" />
+    <EmbeddedResource Include="Catalog\script_commands.json" LogicalName="Medabots.Data.Catalog.script_commands.json" />
+    <EmbeddedResource Include="Catalog\rom_symbols.txt" LogicalName="Medabots.Data.Catalog.rom_symbols.txt" />
+  </ItemGroup>
+</Project>

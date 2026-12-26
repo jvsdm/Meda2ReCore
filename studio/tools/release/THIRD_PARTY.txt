@@ -1,0 +1,9 @@
+Meda2Studio uses:
+
+- .NET 10 runtime (Microsoft), MIT license. https://github.com/dotnet/runtime
+- Avalonia 12 (Avalonia, Avalonia.Desktop, Avalonia.Themes.Fluent), MIT license. https://github.com/AvaloniaUI/Avalonia
+- SkiaSharp and HarfBuzzSharp (Microsoft / Xamarin), MIT license. https://github.com/mono/SkiaSharp
+- Inter font (Avalonia.Fonts.Inter), SIL Open Font License 1.1. https://github.com/rsms/inter
+- Map names from the catalogue of Simon Tulling (STulling), used with his permission.
+- Glossary (glossary/): the names in Spanish, Brazilian Portuguese and Japanese, taken from the games' own ROMs
+  and public fan sources.

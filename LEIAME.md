@@ -51,7 +51,8 @@ O guia (em inglês) está em [docs/wiki](docs/wiki/Home.md). A referência dos m
 ## Código-fonte
 
 O código-fonte está em [`source/`](source/SOURCE.md): a decompilação, o port de PC e as ferramentas. Nada do jogo
-vai junto: os mapas e os gráficos são lidos da sua ROM.
+vai junto: os mapas e os gráficos são lidos da sua ROM. Dá para compilar o jogo a partir dele (veja o SOURCE.md).
+O código do Meda2Studio está em [`studio/`](studio/SOURCE.md).
 
 ## Bugs
 

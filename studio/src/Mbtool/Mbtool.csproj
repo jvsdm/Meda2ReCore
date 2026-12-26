@@ -1,0 +1,23 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Medabots.Data\Medabots.Data.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>mbtool</AssemblyName>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- One file, no .NET to install: the Makefile calls it for every resource (ARQUITETURA.md, A1). Native AOT
+         (-p:Aot=true) needs the platform SDK (on Windows: MSVC + Windows SDK); otherwise ReadyToRun single file. -->
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile Condition="'$(Aot)' != 'true'">true</PublishSingleFile>
+    <PublishReadyToRun Condition="'$(Aot)' != 'true'">true</PublishReadyToRun>
+    <PublishTrimmed>true</PublishTrimmed>
+    <PublishAot Condition="'$(Aot)' == 'true'">true</PublishAot>
+  </PropertyGroup>
+
+</Project>

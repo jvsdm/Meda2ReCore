@@ -1,0 +1,8 @@
+bin/
+obj/
+*.gba
+*.sav
+*.ss0
+.vs/
+*.user
+/build/
