@@ -85,8 +85,22 @@ def compile_all(force):
     return not failed, [OBJ / (s.relative_to(ROOT).as_posix().replace("/", "_")[:-2] + ".o") for s in srcs]
 
 
+KIT = None   # --kit: the source build kit's folder (tools/native/build_kit.py): the GBA build's symbols come from it
+
+
+def kit_symbols():
+    """arm_syms.tsv of the kit: name -> (address, type, is data)."""
+    rows = {}
+    for line in (KIT / "arm_syms.tsv").read_text(encoding="utf-8").splitlines():
+        name, addr, t, data = line.split("\t")
+        rows[name] = (int(addr, 16), t, data == "1")
+    return rows
+
+
 def arm_symbols():
     """name -> (address, type) from the GBA ELF."""
+    if KIT:
+        return {n: (a, t) for n, (a, t, _) in kit_symbols().items()}
     r = subprocess.run([str(ARM_NM), str(ROOT / "medabots_rokusho.elf")], capture_output=True, text=True)
     syms = {}
     for line in r.stdout.splitlines():
@@ -112,6 +126,8 @@ def mod_tables(src, out):
 
 def data_symbols():
     """name -> True if the GBA map puts it in a data object (or assigns it an address), False for code objects."""
+    if KIT:
+        return {n: d for n, (_, _, d) in kit_symbols().items()}
     owner, cur = {}, None
     sec = re.compile(r"\s*\.\S*\s+0x[0-9a-f]+\s+0x[0-9a-f]+\s+(\S+)$")
     sym = re.compile(r"\s+0x([0-9a-f]{8})\s+([A-Za-z_]\w*)\s*$")
@@ -178,6 +194,8 @@ def write_funcs(exe, arm):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-rom", action="store_true", help="reuse the GBA ROM / ELF already built")
+    ap.add_argument("--kit", type=Path, help="build from the public source with the source build kit "
+                                            "(tools/native/build_kit.py; SOURCE.md): no GBA build, no translations")
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--ui-font", default=os.environ.get("MEDABOTS_UI_FONT", "original"),
                     help="TTF[@weight[,width]] for the screens' tile-drawn hints (tools/native/ui_text.py; PC only, "
@@ -220,6 +238,8 @@ def main():
                     help="hd: folder of Kenney's Input Prompts (CC0): adds the Xbox, PlayStation and keyboard sets "
                          "(chosen at run time: --buttons, Auto by the last device)")
     a = ap.parse_args()
+    if a.kit:
+        return build_from_kit(a.kit.resolve(), a.force)
     # the languages: with --lang, every translation next to it (Medabots-Translation/translation/<lang>/ui_text.txt;
     # --lang is the one shown first, the options screen changes it); else one, --ui-text or the game's English
     langs = []   # [(code, ui_text.txt, art_dir)]
@@ -322,6 +342,46 @@ def main():
     if (ROOT / "mods_example").is_dir():   # the sample mod (docs/MODS.md): copied into mods/ to try it
         shutil.copytree(ROOT / "mods_example", OUT / "mods_example", dirs_exist_ok=True)
     print(f"ok: {exe}")
+
+
+def build_from_kit(kit, force):
+    """The exe from this source and the kit: its generated C, its symbols and -D options, its patches and packs.
+    The player's ROM is read on first boot, as with the release."""
+    global KIT
+    KIT = kit
+    if not (kit / "arm_syms.tsv").exists():
+        sys.exit(f"--kit {kit}: no arm_syms.tsv (make it with tools/native/build_kit.py)")
+    print((kit / "KIT.txt").read_text(encoding="utf-8").strip())
+    own = make_defines()
+    CFLAGS[:] = [c for c in CFLAGS if c not in own] + (kit / "cppflags.txt").read_text(encoding="utf-8").split()
+    OUT.mkdir(exist_ok=True)
+    for f in (kit / "generated").glob("*.c"):
+        shutil.copy2(f, OUT / f.name)
+    hdr = ROOT / "include/constants/bots_generated.h"
+    if not hdr.exists() or hdr.read_bytes() != (kit / "include/constants/bots_generated.h").read_bytes():
+        shutil.copy2(kit / "include/constants/bots_generated.h", hdr)
+    ok, objs = compile_all(force)
+    if not ok:
+        sys.exit(1)
+    arm = arm_symbols()
+    missing = write_defsyms(objs, arm)
+    exe = OUT / "medabots.exe"
+    r = run([CC, "-o", str(exe), *map(str, objs), str(OUT / "defsyms.ld"), "-L", str(SDL / "lib"), "-lSDL2",
+             "-lm", "-lcomdlg32", "-Wl,--disable-dynamicbase", "-Wl,--nxcompat", "-Wl,--image-base,0x10000000",
+             "-mconsole"])
+    if r.returncode:
+        print(r.stdout, r.stderr)
+        sys.exit("link failed")
+    write_funcs(exe, arm)
+    shutil.copy2(SDL / "bin/SDL2.dll", OUT)
+    for d in ("patches", "packs"):
+        (OUT / d).mkdir(exist_ok=True)
+        for f in (kit / d).iterdir():
+            shutil.copy2(f, OUT / d / f.name)
+    (OUT / "portable.txt").write_text("saves and cache next to the exe (source build)" + chr(10))
+    if (ROOT / "mods_example").is_dir():
+        shutil.copytree(ROOT / "mods_example", OUT / "mods_example", dirs_exist_ok=True)
+    print(f"ok: {exe} (on first run it asks for your ROM)")
 
 
 def write_packs(img):

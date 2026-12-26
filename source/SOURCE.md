@@ -25,10 +25,49 @@ copy:
 
 ## Building
 
-The build is described in [NATIVE.md](NATIVE.md) (PC) and [INSTALL.md](INSTALL.md) (the GBA ROM). The files listed
-above are built from map data extracted from your own ROM. That extraction is not in this copy yet, so
-this source does not build on its own. You can read, check and change all of the code. To play, use the
-[release](https://github.com/jvsdm/Meda2ReCore/releases/latest), which prepares the game from your ROM.
+You can build the exe yourself from this source and play it with your own ROM, as you would the release.
+
+### 1. What you need (Windows)
+
+- [w64devkit](https://github.com/skeeto/w64devkit/releases) **x86** (the 32-bit one, 2.x): the GCC that builds the exe
+- [SDL2](https://github.com/libsdl-org/SDL/releases) **2.32** development package for MinGW (`SDL2-devel-2.32.x-mingw.zip`)
+- Python 3
+- the **source build kit** of this source: `meda2recore-source-kit-<commit>.zip` from the
+  [releases](https://github.com/jvsdm/Meda2ReCore/releases)
+
+Tell the build where the tools are, if they are not in `D:/build-tools`:
+
+```
+set MEDABOTS_NATIVE_CC=C:\path\to\w64devkit-x86\bin
+set MEDABOTS_SDL2=C:\path\to\SDL2-2.32.x\i686-w64-mingw32
+```
+
+### 2. Build
+
+Unzip the kit anywhere, then from this folder:
+
+```
+py -3 tools/native/build.py --kit C:\path\to\meda2recore-kit
+```
+
+It compiles every file of `src/` and `platform/pc/` and writes `build_native/medabots.exe`, with `SDL2.dll`,
+`funcs.txt`, `patches/` and `packs/` next to it. It takes a few minutes.
+
+### 3. Play
+
+Run `build_native/medabots.exe`. On the first run it asks for your ROM (Medabots - Rokusho or Metabee, USA or
+Europe), checks it and prepares the game from it, as the release does. Saves stay next to the exe.
+
+### What the kit is
+
+The kit (`tools/native/build_kit.py` makes it) holds what the full build makes from the game and the translations,
+the same things the release's exe already carries inside it: the screens' and the game's text in each language as
+C files, the GBA build's symbol addresses (names and numbers, no bytes), the `-D` options, and the patches and Shingata
+/ Navi recipes of the release. It holds no ROM, no game image and no save. Its `KIT.txt` says which commit it
+is for. A change to the C needs no new kit; a change to the game's data, text or translations does.
+
+The full build, which also makes the GBA image and the kit, is in [NATIVE.md](NATIVE.md). It needs the map data
+extracted from the ROM, which this copy leaves out.
 
 ## Licence
 
