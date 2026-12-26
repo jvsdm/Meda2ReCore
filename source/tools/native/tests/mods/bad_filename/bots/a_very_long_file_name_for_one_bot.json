@@ -1,0 +1,26 @@
+{
+ "base": "Noctobat",
+ "names": {
+  "en-US": {
+   "bot": "TESTBAT",
+   "head": "TEST MISSILE",
+   "right_arm": "TEST ARM R",
+   "left_arm": "TEST ARM L",
+   "legs": "TEST LEGS"
+  },
+  "pt-BR": {
+   "bot": "TESTEBAT",
+   "head": "CABEÇA",
+   "right_arm": "BRAÇO D",
+   "left_arm": "BRAÇO E",
+   "legs": "PERNAS"
+  },
+  "es": {
+   "bot": "PRUEBABAT",
+   "head": "CABEZA",
+   "right_arm": "BRAZO ÑU",
+   "left_arm": "BRAZO I",
+   "legs": "PIERNAS"
+  }
+ }
+}

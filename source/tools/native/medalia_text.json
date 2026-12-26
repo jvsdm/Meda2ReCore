@@ -1,0 +1,52 @@
+{
+  "langs": [
+    "en-US",
+    "es",
+    "pt-BR",
+    "ja"
+  ],
+  "labels": {
+    "en-US": [
+      "MEDALIA",
+      "REMOVE",
+      "---",
+      "Lv."
+    ],
+    "es": [
+      "MEDALIA",
+      "QUITAR",
+      "---",
+      "Nv."
+    ],
+    "pt-BR": [
+      "MEDALIA",
+      "TIRAR",
+      "---",
+      "Nv."
+    ],
+    "ja": [
+      "メダリア",
+      "はずす",
+      "---",
+      "Lv."
+    ]
+  },
+  "messages": {
+    "en-US": [
+      "A Medal with a Medalia|can't be given away!",
+      " "
+    ],
+    "es": [
+      "¡Una Medalla con Medalia|no se puede regalar!",
+      " "
+    ],
+    "pt-BR": [
+      "Medalha com Medalia|não pode ser dada!",
+      " "
+    ],
+    "ja": [
+      "メダリアを つけた メダルは|わたせません!",
+      " "
+    ]
+  }
+}

@@ -1,0 +1,69 @@
+Meda2 ReCore {VERSION}
+=====================
+
+O Medabots de Game Boy Advance como programa de Windows, feito a partir da decompilação do jogo, com o conteúdo
+do Medabots Expanded (328 Medabots). É um projeto de fã, não oficial.
+
+Você precisa da sua própria cópia do jogo. Este pacote não traz nenhuma parte dele.
+
+
+Como começar
+------------
+
+1. Descompacte a pasta em qualquer lugar e abra o meda2recore.exe.
+2. Na primeira vez, escolha o idioma e o arquivo .gba do seu cartucho de Medabots: Rokusho ou Metabee, EUA ou
+   Europa. Também dá para arrastar o arquivo para a janela. Ele é conferido e preparado uma vez só; depois disso
+   o jogo já abre direto.
+3. Opcional: na mesma tela, traga um save do Medabots Expanded (.sav). Ele vai para o primeiro espaço de save
+   livre.
+4. Opcional: as suas ROMs de Shingata Medarot e de Medarot Navi (Japão, Kabuto ou Kuwagata) acrescentam os
+   Medabots e as Regras delas. Escolha na mesma tela, ou depois em OPÇÕES, aba MODS.
+
+Os saves, as opções e o jogo preparado ficam em %APPDATA%\Meda2 ReCore. Para deixar tudo ao lado do
+meda2recore.exe (num pendrive, por exemplo), crie um arquivo vazio chamado portable.txt ao lado dele.
+
+
+Como jogar
+----------
+
+Teclado: setas para andar, Z = A, X = B, Enter = START, Backspace = SELECT, A = L, S = R.
+Tab: acelera enquanto estiver apertado. Teclas 1 a 5: velocidade do jogo. F11 ou Alt+Enter: tela cheia.
+Controles funcionam assim que são conectados. Teclas, texto, tela e som ficam em OPÇÕES (na tela de título ou na
+5ª opção do menu do campo).
+
+Idiomas: inglês, espanhol, português do Brasil e japonês.
+
+Precisa do Windows 10 ou mais novo.
+
+
+Mods
+----
+
+Dá para pôr Medabots e Regras novos com arquivos simples, sem mexer no jogo. O jogo já vem com um mod ligado,
+mods/example_ruleset (a Regra EXEMPLO no NOVO JOGO); outros exemplos estão em mods_example/. A referência
+completa está em docs/MODS.pt-BR.md; o guia (em inglês) começa em docs/wiki/Home.md.
+{ISSUES}
+
+Créditos
+--------
+
+- Decompilação do Medabots - Rokusho Version: rommer-gba contributors (licença MIT, LICENSE.txt).
+- Medabots Expanded e este port: jvsdm.
+- Agradecimento a Simon Tulling (STulling) pelo Medabots Romhacking Toolkit.
+- Fontes, ícones de botão, SDL2, cJSON e Lua: veja THIRD_PARTY.txt.
+
+Medabots é marca registrada dos seus donos. Este projeto não tem ligação com eles. Nintendo Switch, Xbox e
+PlayStation são marcas registradas dos seus donos.
+
+
+AI disclaimer
+-------------
+
+AI disclaimer: this project was made with heavy AI use. Most of the code, the reverse engineering of the game, the
+expansion built on the game's decompilation and some of the testing were done by an AI assistant, directed and
+reviewed by jvsdm.
+
+No art was made with AI. Some of the dialog was translated or inserted using AI.
+
+If that is a deal-breaker for you, this release is not for you, and that's fine. Take inspiration on what makes
+sense for you and build something fully human.

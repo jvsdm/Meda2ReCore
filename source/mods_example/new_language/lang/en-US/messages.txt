@@ -1,0 +1,4 @@
+# The mod's lines in English. One line is: key = text
+# | starts a new line, || a new box. <FB 00 13 00> shows Dr. Aki's face.
+lesson = <FB 00 13 00>Oh, one more thing.|This talk comes from a mod.||A mod keeps its lines in|lang/CODE/messages.txt,||one folder per language:|en-US, es, pt-BR, fr...||You see the language picked|in OPTIONS.||If the mod has no lines in it,|you get English.
+french = <FB 00 13 00>This mod has French too:||Un mod peut parler français.|Voilà, c'est très facile!

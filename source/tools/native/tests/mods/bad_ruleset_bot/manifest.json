@@ -1,0 +1,2 @@
+{ "id": "bad_ruleset_bot", "name": "Bad", "version": "1", "api": 1,
+  "rulesets": [ { "key": "x", "name": "X", "description": "X", "base": "2core", "bots": ["binario/nobody"] } ] }

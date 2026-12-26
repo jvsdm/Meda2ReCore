@@ -1,0 +1,7 @@
+{
+ "id": "sample_bot",
+ "name": "Sample Bot",
+ "version": "1.0",
+ "api": 1,
+ "author": "Medabots Native"
+}

@@ -1,0 +1,3 @@
+# Les répliques du mod en français. Une ligne : clé = texte
+lesson = <FB 00 13 00>Ah, encore une chose.|Cette scène vient d'un mod.||Un mod garde ses répliques|dans lang/CODE/messages.txt,||un dossier par langue :|en-US, es, pt-BR, fr...||Le jeu montre la langue choisie|dans OPTIONS. Sinon, l'anglais.
+french = <FB 00 13 00>Ce mod parle aussi anglais:||A mod can speak English too.|There, it is very easy!

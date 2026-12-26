@@ -1,0 +1,33 @@
+{
+ "base": 40,
+ "names": {
+  "en-US": {
+   "bot": "BETA",
+   "head": "TEST MISSILE",
+   "right_arm": "TEST ARM R",
+   "left_arm": "TEST ARM L",
+   "legs": "TEST LEGS"
+  },
+  "pt-BR": {
+   "bot": "BETA PT",
+   "head": "CABEÇA",
+   "right_arm": "BRAÇO D",
+   "left_arm": "BRAÇO E",
+   "legs": "PERNAS"
+  },
+  "es": {
+   "bot": "BETA ES",
+   "head": "CABEZA",
+   "right_arm": "BRAZO ÑU",
+   "left_arm": "BRAZO I",
+   "legs": "PIERNAS"
+  }
+ },
+ "parts": {
+  "head": {
+   "stats": {
+    "armor": 40
+   }
+  }
+ }
+}

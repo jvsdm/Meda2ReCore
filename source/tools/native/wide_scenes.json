@@ -1,0 +1,1503 @@
+{
+ "_doc": "tools/native/wide_scenes.py: medido com --wide-tour/--wide-log nos roteiros originais (--orig-scenes)",
+ "scripts": {
+  "1040": [
+   {
+    "k": "vanishes",
+    "x": 240,
+    "pos": 384,
+    "slot": 79,
+    "frame": 6437
+   }
+  ],
+  "1091": [
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 54,
+    "slot": 79,
+    "frame": 3383
+   },
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 82,
+    "slot": 79,
+    "frame": 3622
+   },
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 112,
+    "slot": 79,
+    "frame": 4282
+   },
+   {
+    "k": "vanishes",
+    "x": -32,
+    "pos": 143,
+    "slot": 79,
+    "frame": 4765
+   }
+  ],
+  "1104": [
+   {
+    "k": "vanishes",
+    "x": 240,
+    "pos": 96,
+    "slot": 81,
+    "frame": 4217
+   },
+   {
+    "k": "vanishes",
+    "x": 240,
+    "pos": 182,
+    "slot": 79,
+    "frame": 5550
+   }
+  ],
+  "1182": [
+   {
+    "k": "vanishes",
+    "x": 240,
+    "pos": 76,
+    "slot": 79,
+    "frame": 4500
+   }
+  ],
+  "1183": [
+   {
+    "k": "appears",
+    "x": 240,
+    "pos": 19,
+    "slot": 79,
+    "frame": 3091
+   }
+  ],
+  "1187": [
+   {
+    "k": "appears",
+    "x": -16,
+    "pos": 152,
+    "slot": 79,
+    "frame": 4819
+   },
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 172,
+    "slot": 79,
+    "frame": 5410
+   }
+  ],
+  "1191": [
+   {
+    "k": "appears",
+    "x": 256,
+    "pos": 128,
+    "slot": 79,
+    "frame": 4302
+   }
+  ],
+  "1196": [
+   {
+    "k": "appears",
+    "x": 256,
+    "pos": 128,
+    "slot": 79,
+    "frame": 3078
+   },
+   {
+    "k": "vanishes",
+    "x": -48,
+    "pos": 183,
+    "slot": 79,
+    "frame": 3826
+   },
+   {
+    "k": "vanishes",
+    "x": -64,
+    "pos": 185,
+    "slot": 80,
+    "frame": 3827
+   },
+   {
+    "k": "appears",
+    "x": 256,
+    "pos": 248,
+    "slot": 79,
+    "frame": 4416
+   },
+   {
+    "k": "vanishes",
+    "x": 256,
+    "pos": 273,
+    "slot": 79,
+    "frame": 5290
+   }
+  ],
+  "1197": [
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 117,
+    "slot": 80,
+    "frame": 4701
+   }
+  ],
+  "1212": [
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 90,
+    "slot": 79,
+    "frame": 3637
+   }
+  ],
+  "1213": [
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 72,
+    "slot": 79,
+    "frame": 3637
+   }
+  ],
+  "1215": [
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 47,
+    "slot": 79,
+    "frame": 3754
+   }
+  ],
+  "1236": [
+   {
+    "k": "appears",
+    "x": 240,
+    "pos": 6,
+    "slot": 79,
+    "frame": 2870
+   },
+   {
+    "k": "vanishes",
+    "x": 256,
+    "pos": 43,
+    "slot": 79,
+    "frame": 4031
+   }
+  ],
+  "1288": [
+   {
+    "k": "vanishes",
+    "x": 256,
+    "pos": 31,
+    "slot": 79,
+    "frame": 3347
+   }
+  ],
+  "1299": [
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 62,
+    "slot": 79,
+    "frame": 3747
+   },
+   {
+    "k": "vanishes",
+    "x": 240,
+    "pos": 99,
+    "slot": 79,
+    "frame": 4513
+   }
+  ],
+  "1300": [
+   {
+    "k": "vanishes",
+    "x": 240,
+    "pos": 56,
+    "slot": 79,
+    "frame": 3684
+   }
+  ],
+  "1378": [
+   {
+    "k": "appears",
+    "x": 240,
+    "pos": 15,
+    "slot": 79,
+    "frame": 2871
+   },
+   {
+    "k": "vanishes",
+    "x": 240,
+    "pos": 32,
+    "slot": 79,
+    "frame": 3524
+   }
+  ],
+  "1420": [
+   {
+    "k": "appears",
+    "x": -16,
+    "pos": 14,
+    "slot": 79,
+    "frame": 2989
+   },
+   {
+    "k": "appears",
+    "x": -16,
+    "pos": 23,
+    "slot": 80,
+    "frame": 3169
+   },
+   {
+    "k": "appears",
+    "x": -16,
+    "pos": 32,
+    "slot": 81,
+    "frame": 3333
+   },
+   {
+    "k": "appears",
+    "x": -16,
+    "pos": 41,
+    "slot": 82,
+    "frame": 3497
+   },
+   {
+    "k": "appears",
+    "x": -16,
+    "pos": 60,
+    "slot": 82,
+    "frame": 4067
+   },
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 98,
+    "slot": 81,
+    "frame": 4697
+   },
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 109,
+    "slot": 80,
+    "frame": 4847
+   },
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 123,
+    "slot": 79,
+    "frame": 5015
+   },
+   {
+    "k": "appears",
+    "x": -16,
+    "pos": 133,
+    "slot": 79,
+    "frame": 5087
+   },
+   {
+    "k": "appears",
+    "x": -16,
+    "pos": 154,
+    "slot": 79,
+    "frame": 5274
+   },
+   {
+    "k": "appears",
+    "x": -16,
+    "pos": 194,
+    "slot": 80,
+    "frame": 5599
+   },
+   {
+    "k": "vanishes",
+    "x": 240,
+    "pos": 213,
+    "slot": 80,
+    "frame": 5880
+   },
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 367,
+    "slot": 83,
+    "frame": 7957
+   },
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 393,
+    "slot": 83,
+    "frame": 8218
+   },
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 416,
+    "slot": 83,
+    "frame": 8456
+   },
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 436,
+    "slot": 83,
+    "frame": 8682
+   }
+  ],
+  "1425": [
+   {
+    "k": "vanishes",
+    "x": -32,
+    "pos": 57,
+    "slot": 79,
+    "frame": 3328
+   },
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 59,
+    "slot": 80,
+    "frame": 3329
+   },
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 82,
+    "slot": 79,
+    "frame": 3738
+   }
+  ],
+  "1472": [
+   {
+    "k": "vanishes",
+    "x": 240,
+    "pos": 24,
+    "slot": 79,
+    "frame": 3659
+   }
+  ],
+  "15": [
+   {
+    "k": "appears",
+    "x": -16,
+    "pos": 8,
+    "slot": 79,
+    "frame": 2871
+   },
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 80,
+    "slot": 79,
+    "frame": 4342
+   }
+  ],
+  "1522": [
+   {
+    "k": "vanishes",
+    "x": 256,
+    "pos": 28,
+    "slot": 79,
+    "frame": 3083
+   }
+  ],
+  "1538": [
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 43,
+    "slot": 79,
+    "frame": 3312
+   }
+  ],
+  "1595": [
+   {
+    "k": "vanishes",
+    "x": -32,
+    "pos": 42,
+    "slot": 79,
+    "frame": 3246
+   },
+   {
+    "k": "vanishes",
+    "x": -48,
+    "pos": 44,
+    "slot": 80,
+    "frame": 3247
+   }
+  ],
+  "1596": [
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 42,
+    "slot": 79,
+    "frame": 3246
+   },
+   {
+    "k": "vanishes",
+    "x": -32,
+    "pos": 44,
+    "slot": 80,
+    "frame": 3247
+   }
+  ],
+  "1627": [
+   {
+    "k": "appears",
+    "x": -16,
+    "pos": 21,
+    "slot": 79,
+    "frame": 3037
+   },
+   {
+    "k": "appears",
+    "x": -16,
+    "pos": 27,
+    "slot": 80,
+    "frame": 3135
+   },
+   {
+    "k": "appears",
+    "x": -16,
+    "pos": 39,
+    "slot": 81,
+    "frame": 3236
+   }
+  ],
+  "1700": [
+   {
+    "k": "vanishes",
+    "x": 240,
+    "pos": 45,
+    "slot": 79,
+    "frame": 3707
+   },
+   {
+    "k": "vanishes",
+    "x": 256,
+    "pos": 76,
+    "slot": 80,
+    "frame": 4040
+   },
+   {
+    "k": "vanishes",
+    "x": 240,
+    "pos": 84,
+    "slot": 79,
+    "frame": 4237
+   }
+  ],
+  "1712": [
+   {
+    "k": "vanishes",
+    "x": 240,
+    "pos": 56,
+    "slot": 80,
+    "frame": 3611
+   },
+   {
+    "k": "vanishes",
+    "x": 240,
+    "pos": 71,
+    "slot": 81,
+    "frame": 3952
+   }
+  ],
+  "1737": [
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 271,
+    "slot": 79,
+    "frame": 4584
+   },
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 276,
+    "slot": 80,
+    "frame": 4603
+   }
+  ],
+  "1742": [
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 106,
+    "slot": 80,
+    "frame": 4358
+   },
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 126,
+    "slot": 79,
+    "frame": 4627
+   },
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 159,
+    "slot": 79,
+    "frame": 4929
+   }
+  ],
+  "1758": [
+   {
+    "k": "vanishes",
+    "x": 240,
+    "pos": 57,
+    "slot": 79,
+    "frame": 4454
+   }
+  ],
+  "1760": [
+   {
+    "k": "vanishes",
+    "x": 240,
+    "pos": 50,
+    "slot": 79,
+    "frame": 3590
+   }
+  ],
+  "1771": [
+   {
+    "k": "vanishes",
+    "x": 240,
+    "pos": 62,
+    "slot": 79,
+    "frame": 3572
+   }
+  ],
+  "1775": [
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 51,
+    "slot": 79,
+    "frame": 3208
+   },
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 62,
+    "slot": 80,
+    "frame": 3449
+   }
+  ],
+  "19": [
+   {
+    "k": "appears",
+    "x": 240,
+    "pos": 6,
+    "slot": 79,
+    "frame": 2870
+   },
+   {
+    "k": "vanishes",
+    "x": 240,
+    "pos": 31,
+    "slot": 79,
+    "frame": 3278
+   },
+   {
+    "k": "vanishes",
+    "x": 240,
+    "pos": 33,
+    "slot": 80,
+    "frame": 3279
+   },
+   {
+    "k": "appears",
+    "x": 240,
+    "pos": 41,
+    "slot": 79,
+    "frame": 3303
+   },
+   {
+    "k": "appears",
+    "x": 240,
+    "pos": 46,
+    "slot": 80,
+    "frame": 3320
+   },
+   {
+    "k": "vanishes",
+    "x": -48,
+    "pos": 58,
+    "slot": 79,
+    "frame": 3457
+   },
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 60,
+    "slot": 80,
+    "frame": 3458
+   },
+   {
+    "k": "appears",
+    "x": -16,
+    "pos": 68,
+    "slot": 79,
+    "frame": 3482
+   },
+   {
+    "k": "appears",
+    "x": -16,
+    "pos": 73,
+    "slot": 80,
+    "frame": 3499
+   },
+   {
+    "k": "vanishes",
+    "x": 272,
+    "pos": 85,
+    "slot": 79,
+    "frame": 3636
+   },
+   {
+    "k": "vanishes",
+    "x": 240,
+    "pos": 87,
+    "slot": 80,
+    "frame": 3637
+   },
+   {
+    "k": "appears",
+    "x": 240,
+    "pos": 95,
+    "slot": 79,
+    "frame": 3661
+   },
+   {
+    "k": "appears",
+    "x": 240,
+    "pos": 110,
+    "slot": 80,
+    "frame": 3887
+   },
+   {
+    "k": "vanishes",
+    "x": 240,
+    "pos": 123,
+    "slot": 79,
+    "frame": 4165
+   },
+   {
+    "k": "appears",
+    "x": 240,
+    "pos": 131,
+    "slot": 79,
+    "frame": 4189
+   },
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 140,
+    "slot": 79,
+    "frame": 4432
+   },
+   {
+    "k": "appears",
+    "x": 240,
+    "pos": 146,
+    "slot": 79,
+    "frame": 4434
+   },
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 158,
+    "slot": 79,
+    "frame": 4852
+   }
+  ],
+  "1901": [
+   {
+    "k": "vanishes",
+    "x": -32,
+    "pos": 236,
+    "slot": 82,
+    "frame": 5468
+   },
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 238,
+    "slot": 83,
+    "frame": 5469
+   },
+   {
+    "k": "appears",
+    "x": -16,
+    "pos": 280,
+    "slot": 79,
+    "frame": 6408
+   },
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 314,
+    "slot": 79,
+    "frame": 7286
+   }
+  ],
+  "1909": [
+   {
+    "k": "appears",
+    "x": -16,
+    "pos": 83,
+    "slot": 81,
+    "frame": 3743
+   }
+  ],
+  "1910": [
+   {
+    "k": "appears",
+    "x": -16,
+    "pos": 80,
+    "slot": 81,
+    "frame": 3743
+   }
+  ],
+  "1911": [
+   {
+    "k": "appears",
+    "x": -16,
+    "pos": 87,
+    "slot": 81,
+    "frame": 3773
+   }
+  ],
+  "1969": [
+   {
+    "k": "appears",
+    "x": 240,
+    "pos": 47,
+    "slot": 79,
+    "frame": 3620
+   },
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 65,
+    "slot": 79,
+    "frame": 3904
+   }
+  ],
+  "22": [
+   {
+    "k": "appears",
+    "x": 240,
+    "pos": 17,
+    "slot": 79,
+    "frame": 3118
+   }
+  ],
+  "24": [
+   {
+    "k": "vanishes",
+    "x": 240,
+    "pos": 29,
+    "slot": 79,
+    "frame": 3387
+   }
+  ],
+  "301": [
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 127,
+    "slot": 79,
+    "frame": 4030
+   }
+  ],
+  "335": [
+   {
+    "k": "vanishes",
+    "x": 240,
+    "pos": 128,
+    "slot": 80,
+    "frame": 4020
+   }
+  ],
+  "368": [
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 251,
+    "slot": 82,
+    "frame": 6234
+   },
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 262,
+    "slot": 83,
+    "frame": 6305
+   },
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 270,
+    "slot": 81,
+    "frame": 6406
+   },
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 353,
+    "slot": 79,
+    "frame": 7800
+   },
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 375,
+    "slot": 80,
+    "frame": 8022
+   }
+  ],
+  "394": [
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 32,
+    "slot": 79,
+    "frame": 3126
+   },
+   {
+    "k": "vanishes",
+    "x": 240,
+    "pos": 70,
+    "slot": 79,
+    "frame": 3306
+   }
+  ],
+  "48": [
+   {
+    "k": "vanishes",
+    "x": 240,
+    "pos": 190,
+    "slot": 79,
+    "frame": 4635
+   }
+  ],
+  "510": [
+   {
+    "k": "appears",
+    "x": 240,
+    "pos": 35,
+    "slot": 79,
+    "frame": 3107
+   },
+   {
+    "k": "appears",
+    "x": 240,
+    "pos": 115,
+    "slot": 80,
+    "frame": 4582
+   },
+   {
+    "k": "appears",
+    "x": 240,
+    "pos": 130,
+    "slot": 81,
+    "frame": 4765
+   },
+   {
+    "k": "vanishes",
+    "x": 256,
+    "pos": 179,
+    "slot": 79,
+    "frame": 5506
+   },
+   {
+    "k": "vanishes",
+    "x": 240,
+    "pos": 181,
+    "slot": 80,
+    "frame": 5507
+   },
+   {
+    "k": "vanishes",
+    "x": 272,
+    "pos": 183,
+    "slot": 81,
+    "frame": 5508
+   },
+   {
+    "k": "appears",
+    "x": 240,
+    "pos": 192,
+    "slot": 79,
+    "frame": 5533
+   }
+  ],
+  "526": [
+   {
+    "k": "appears",
+    "x": 240,
+    "pos": 18,
+    "slot": 79,
+    "frame": 2874
+   }
+  ],
+  "527": [
+   {
+    "k": "appears",
+    "x": 240,
+    "pos": 12,
+    "slot": 79,
+    "frame": 2872
+   }
+  ],
+  "55": [
+   {
+    "k": "vanishes",
+    "x": -32,
+    "pos": 242,
+    "slot": 79,
+    "frame": 5610
+   },
+   {
+    "k": "vanishes",
+    "x": 240,
+    "pos": 262,
+    "slot": 79,
+    "frame": 5745
+   }
+  ],
+  "583": [
+   {
+    "k": "appears",
+    "x": -16,
+    "pos": 426,
+    "slot": 80,
+    "frame": 3136
+   },
+   {
+    "k": "vanishes",
+    "x": -32,
+    "pos": 452,
+    "slot": 80,
+    "frame": 3898
+   }
+  ],
+  "586": [
+   {
+    "k": "appears",
+    "x": -16,
+    "pos": 54,
+    "slot": 80,
+    "frame": 3348
+   },
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 92,
+    "slot": 80,
+    "frame": 4326
+   },
+   {
+    "k": "vanishes",
+    "x": -32,
+    "pos": 116,
+    "slot": 80,
+    "frame": 4756
+   }
+  ],
+  "587": [
+   {
+    "k": "appears",
+    "x": -16,
+    "pos": 512,
+    "slot": 80,
+    "frame": 3498
+   },
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 562,
+    "slot": 80,
+    "frame": 4542
+   },
+   {
+    "k": "vanishes",
+    "x": -32,
+    "pos": 620,
+    "slot": 80,
+    "frame": 5722
+   }
+  ],
+  "590": [
+   {
+    "k": "appears",
+    "x": -16,
+    "pos": 22,
+    "slot": 79,
+    "frame": 3528
+   },
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 58,
+    "slot": 79,
+    "frame": 7564
+   }
+  ],
+  "651": [
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 139,
+    "slot": 79,
+    "frame": 3987
+   },
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 141,
+    "slot": 80,
+    "frame": 3988
+   },
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 143,
+    "slot": 81,
+    "frame": 3989
+   }
+  ],
+  "667": [
+   {
+    "k": "appears",
+    "x": 240,
+    "pos": 13,
+    "slot": 79,
+    "frame": 2987
+   },
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 21,
+    "slot": 79,
+    "frame": 3296
+   }
+  ],
+  "700": [
+   {
+    "k": "appears",
+    "x": 240,
+    "pos": 313,
+    "slot": 79,
+    "frame": 6176
+   }
+  ],
+  "780": [
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 94,
+    "slot": 79,
+    "frame": 4553
+   },
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 156,
+    "slot": 80,
+    "frame": 4784
+   },
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 170,
+    "slot": 79,
+    "frame": 4921
+   },
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 187,
+    "slot": 81,
+    "frame": 5108
+   }
+  ],
+  "789": [
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 41,
+    "slot": 79,
+    "frame": 3113
+   },
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 66,
+    "slot": 79,
+    "frame": 3156
+   },
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 91,
+    "slot": 79,
+    "frame": 3215
+   },
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 139,
+    "slot": 79,
+    "frame": 3413
+   }
+  ],
+  "790": [
+   {
+    "k": "vanishes",
+    "x": 256,
+    "pos": 75,
+    "slot": 79,
+    "frame": 4162
+   }
+  ],
+  "802": [
+   {
+    "k": "vanishes",
+    "x": 240,
+    "pos": 29,
+    "slot": 79,
+    "frame": 3269
+   }
+  ],
+  "876": [
+   {
+    "k": "vanishes",
+    "x": 256,
+    "pos": 175,
+    "slot": 80,
+    "frame": 4334
+   }
+  ],
+  "951": [
+   {
+    "k": "vanishes",
+    "x": 256,
+    "pos": 26,
+    "slot": 79,
+    "frame": 3126
+   },
+   {
+    "k": "vanishes",
+    "x": 256,
+    "pos": 56,
+    "slot": 79,
+    "frame": 3283
+   }
+  ],
+  "958": [
+   {
+    "k": "vanishes",
+    "x": -16,
+    "pos": 65,
+    "slot": 79,
+    "frame": 3212
+   }
+  ],
+  "969": [
+   {
+    "k": "appears",
+    "x": 240,
+    "pos": 99,
+    "slot": 79,
+    "frame": 2989
+   },
+   {
+    "k": "appears",
+    "x": 240,
+    "pos": 108,
+    "slot": 80,
+    "frame": 3136
+   },
+   {
+    "k": "appears",
+    "x": 240,
+    "pos": 117,
+    "slot": 81,
+    "frame": 3267
+   },
+   {
+    "k": "appears",
+    "x": 240,
+    "pos": 226,
+    "slot": 82,
+    "frame": 3797
+   },
+   {
+    "k": "vanishes",
+    "x": 256,
+    "pos": 320,
+    "slot": 79,
+    "frame": 4828
+   },
+   {
+    "k": "vanishes",
+    "x": 272,
+    "pos": 322,
+    "slot": 80,
+    "frame": 4829
+   },
+   {
+    "k": "vanishes",
+    "x": 240,
+    "pos": 324,
+    "slot": 81,
+    "frame": 4830
+   },
+   {
+    "k": "vanishes",
+    "x": 272,
+    "pos": 326,
+    "slot": 82,
+    "frame": 4831
+   }
+  ]
+ },
+ "npcs_only": {
+  "1326": [
+   {
+    "k": "appears",
+    "x": 240,
+    "pos": 138,
+    "slot": 51,
+    "frame": 4440
+   }
+  ],
+  "1511": [
+   {
+    "k": "appears",
+    "x": 272,
+    "pos": 65,
+    "slot": 49,
+    "frame": 4583
+   }
+  ],
+  "1671": [
+   {
+    "k": "appears",
+    "x": -16,
+    "pos": 303,
+    "slot": 49,
+    "frame": 4541
+   },
+   {
+    "k": "appears",
+    "x": 240,
+    "pos": 303,
+    "slot": 50,
+    "frame": 4541
+   }
+  ],
+  "1883": [
+   {
+    "k": "appears",
+    "x": 240,
+    "pos": 96,
+    "slot": 53,
+    "frame": 3785
+   }
+  ],
+  "1896": [
+   {
+    "k": "appears",
+    "x": 240,
+    "pos": 175,
+    "slot": 53,
+    "frame": 4286
+   }
+  ],
+  "1966": [
+   {
+    "k": "appears",
+    "x": -48,
+    "pos": 204,
+    "slot": 59,
+    "frame": 3521
+   }
+  ],
+  "203": [
+   {
+    "k": "appears",
+    "x": 240,
+    "pos": 120,
+    "slot": 51,
+    "frame": 4467
+   }
+  ],
+  "293": [
+   {
+    "k": "appears",
+    "x": 272,
+    "pos": 37,
+    "slot": 54,
+    "frame": 3050
+   }
+  ],
+  "659": [
+   {
+    "k": "appears",
+    "x": -64,
+    "pos": 112,
+    "slot": 50,
+    "frame": 3649
+   },
+   {
+    "k": "appears",
+    "x": -16,
+    "pos": 112,
+    "slot": 51,
+    "frame": 3649
+   }
+  ],
+  "765": [
+   {
+    "k": "appears",
+    "x": -48,
+    "pos": 104,
+    "slot": 50,
+    "frame": 3554
+   }
+  ],
+  "867": [
+   {
+    "k": "appears",
+    "x": 256,
+    "pos": 247,
+    "slot": 51,
+    "frame": 3905
+   },
+   {
+    "k": "appears",
+    "x": 272,
+    "pos": 247,
+    "slot": 52,
+    "frame": 3905
+   },
+   {
+    "k": "appears",
+    "x": 256,
+    "pos": 247,
+    "slot": 53,
+    "frame": 3905
+   },
+   {
+    "k": "appears",
+    "x": 272,
+    "pos": 247,
+    "slot": 55,
+    "frame": 3905
+   }
+  ],
+  "88": [
+   {
+    "k": "appears",
+    "x": 288,
+    "pos": 85,
+    "slot": 51,
+    "frame": 4186
+   }
+  ]
+ },
+ "unmeasured": [
+  305,
+  833,
+  840,
+  843,
+  876,
+  877,
+  914,
+  1141,
+  1544,
+  1545,
+  1988,
+  1991,
+  1993,
+  1995,
+  1997,
+  2020,
+  2022,
+  2070,
+  2073,
+  2091
+ ],
+ "manual": {
+  "19": [
+   [
+    40,
+    34,
+    34
+   ],
+   [
+    44,
+    27,
+    35
+   ],
+   [
+    47,
+    39,
+    47
+   ],
+   [
+    67,
+    50,
+    50
+   ],
+   [
+    71,
+    11,
+    4
+   ],
+   [
+    74,
+    56,
+    63
+   ]
+  ]
+ },
+ "_manual": "edicoes a mao [offset, byte da imagem, novo] por roteiro (mesmo byte = desfaz a do gerador). 19: os segmentos 2 e 3, os dois atores entram juntos pelo Move_All (os dois nascem 4 tiles fora, so o 1o Move_All cresce)",
+ "far": [
+  15,
+  19,
+  335,
+  510,
+  700,
+  958,
+  969,
+  1091,
+  1104,
+  1187,
+  1212,
+  1213,
+  1299,
+  1420,
+  1425,
+  1627,
+  1700,
+  1760,
+  1771,
+  1775
+ ],
+ "_far": "medido com a camera encostada na borda (port_wide_shift): ainda a vista com 4 tiles, vao FAR_TILES (8)"
+}

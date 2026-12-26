@@ -48,6 +48,11 @@ Studio avisa e o Jogar fica desligado. Windows 10 ou mais novo, 64 bits.
 O guia (em inglês) está em [docs/wiki](docs/wiki/Home.md). A referência dos mods em português está em
 [docs/MODS.pt-BR.md](docs/MODS.pt-BR.md).
 
+## Código-fonte
+
+O código-fonte está em [`source/`](source/SOURCE.md): a decompilação, o port de PC e as ferramentas. Nada do jogo
+vai junto: os mapas e os gráficos são lidos da sua ROM.
+
 ## Bugs
 
 [Abra uma issue](https://github.com/jvsdm/Meda2ReCore/issues/new). Diga o que você fez, o que esperava e o que

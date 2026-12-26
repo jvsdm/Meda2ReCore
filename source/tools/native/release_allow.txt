@@ -1,0 +1,50 @@
+# Blocks release_audit.py finds in a ROM that are not game content: <32 bytes in hex>  <why>
+# src/menu/name_entry.c sGridCodes: the name grid's letters as the game's character codes (A-Z, a-z and the
+# accented letters, in the grid's order). Our own source: the character set's numbers, which any text in the
+# game's codes needs; the Spain ROM keeps the same list for its own grid.
+0102030405060708090a0b0c0d0e0f101112131415161718191a795254507356  name grid letter codes (sGridCodes)
+585a5c625e60756866646e706c6a727b494a46471b1c1d1e1f20212223242526  name grid letter codes (sGridCodes)
+2728292a2b2c2d2e2f30313233347a5355517457595b5d635f61766967656f71  name grid letter codes (sGridCodes)
+# pt-BR translation lines that are the same as the English (reviewed 10/12/2026): names and sounds kept as they
+# are (Zzz, Ghaaa, Bwa ha ha ha, RoboRobo, Cafe Ole, Margarita), and a row of letters (D E F G ...).
+1b47ff00fb01000815311b47ff00fb01000815311b47ff00fb01000815311b47  pt-BR line equal to the English (ROM 0x427ED7)
+00ff001a34343f3f3f1a34343f3f3ffcfb0100000d1b2c211b2c232e1b46ff00  pt-BR line equal to the English (ROM 0x43FFAA)
+031b201f000f261f3f3f3ffcfb010004031b201f000f261f4100072326262123  pt-BR line equal to the English (ROM 0x442F18)
+00f807221b1b1b4747f8ff00fb002800f807221b1b1b4747f8ff00fb002800f8  pt-BR line equal to the English (ROM 0x448136)
+47ff00fb0028001a34343f3f3f1a34343f3f3f1a34343f3f3ffd0d27272746ff  pt-BR line equal to the English (ROM 0x4481B0)
+47f8ff00fb002800f807221b1b1b4747f8ff00fb002800f807221b1b1b4747f8  pt-BR line equal to the English (ROM 0x44813E)
+f8ff00fb002800f807221b1b1b4747f8ff00fb002800f807221b1b1b4747f8ff  pt-BR line equal to the English (ROM 0x44813F)
+f807221b1b1b4747f8ff00fb002800f807221b1b1b4747f8ff00fb002800f807  pt-BR line equal to the English (ROM 0x448137)
+02311b00221b00221b00221b47000002311b00221b00221b00221b47ff00fb00  pt-BR line equal to the English (ROM 0x44BADC)
+00fb00360012291c2912291c29fcfb01000012291c2912291c2946ff00fb0100  pt-BR line equal to the English (ROM 0x46A286)
+08012247fcfb00360012291c2912291c290012291c2912291c29fcfb002e0014  pt-BR line equal to the English (ROM 0x46A2A6)
+ff00fb00360012291c2912291c290012291c2912291c29ff00fb00360212291c  pt-BR line equal to the English (ROM 0x46ADB3)
+2912291c290012291c2912291c29ff00fb00360312291c2912291c290012291c  pt-BR line equal to the English (ROM 0x46ADD3)
+2912291c29ff00fb00360112291c2912291c290012291c2912291c29ff00fb01  pt-BR line equal to the English (ROM 0x46ADF3)
+fcfb000804f8493f3f3f3f3f4af8fcfb000802474747474747fcfb0008054746  pt-BR line equal to the English (ROM 0x476682)
+0400050006000700080009000a000b000c000d000e000f001000110012001300  pt-BR line equal to the English (ROM 0x7C5634)
+# pt-BR lines that are the same in Spanish (reviewed 10/12/2026): RoboRobo; "Medabot Tanque" (the same word in both).
+272a2947ff00fb00360012291c2912291c290012291c2912291c29ff00fb0036  pt-BR line equal to the Spanish (RoboRobo)
+1b2dfe0d1f1e1b1c292e00141b282b2f1ffe0d1f1e1b1c292e00141b282b2f1f  pt-BR line equal to the Spanish (Medabot Tanque)
+# the C library's powers of ten as doubles (1e4, 1e5...: strtod / printf), in SDL2.dll, the exe and the Shingata ROM alike
+000000000088c34000000000006af8400000000080842e4100000000d0126341  powers of ten (double), C library
+# the pose rows' motion numbers (signed pixel steps of the keyframes, data/anim/poses -> the image's pose tables)
+# that read the same as the Shingata's (the same engine's animation curves): numbers, no art or text (11/12/2026)
+07010900060002020103fc04fc07fc02feff00fc00fb0005fa08f9010bfe0cff  pose motion numbers equal to the Shingata's
+030104ff05fd04ff030104ff05fd0200ff03fb02fd010501000001fffc00fe02  pose motion numbers equal to the Shingata's
+060005ff04000501060005ff04ff02fc04fa03fd040002ff020003fd01fd0001  pose motion numbers equal to the Shingata's
+ff06fe07010900060002020103fc04fc07fc040203070207020405fa08f9ff05  pose motion numbers equal to the Shingata's
+ff06fe07010900060002020103fc04fc07fc040203070207020405fa08f9ff05  pose motion numbers equal to the Shingata's
+05030104ff05fd04ff030104ff05fd0200ff03fb02fd0100fffefcfefbfcf9fb  pose motion numbers equal to the Shingata's
+060004fe05ff06fe07010900060002020103fc04fc07fc02feff00fb01fbff00  pose motion numbers equal to the Shingata's
+# Meda2Studio.exe (the .NET single-file bundle): runtime tables found by chance in the ROMs, plain counts in
+# 32-bit words, small counts repeated, bytes in fours, 16-bit pairs counting up, and powers of ten as doubles.
+0000000001000000020000000300000004000000050000000600000007000000  Studio: a count 0-7 in 32-bit words (.NET runtime)
+000102030405060708090a000102030405060708090a00010203040506070809  Studio: bytes 0-10 repeated (.NET runtime)
+0200000003000000040000000500000006000000070000000800000009000000  Studio: a count 2-9 in 32-bit words (.NET runtime)
+0000000001010101020202020303030304040404050505050606060607070707  Studio: a count 0-7, each byte four times (.NET runtime)
+030000000400000005000000060000000700000008000000090000000a000000  Studio: a count 3-10 in 32-bit words (.NET runtime)
+0b0000000c0000000d0000000e0000000f000000100000001100000012000000  Studio: a count 11-18 in 32-bit words (.NET runtime)
+01120113011401150116011701180119011a011b011c011d011e011f01200121  Studio: pairs 0x01nn counting up (.NET runtime)
+00000000000059400000000000408f40000000000088c34000000000006af840  Studio: powers of ten as doubles (.NET runtime)
+0000000080842e4100000000d01263410000000084d797410000000065cdcd41  Studio: powers of ten as doubles (.NET runtime)

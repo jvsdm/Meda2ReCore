@@ -1,0 +1,62 @@
+{
+ "base": "Noctobat",
+ "names": {
+  "en-US": {
+   "bot": "TESTBAT",
+   "head": "TEST MISSILE",
+   "right_arm": "TEST ARM R",
+   "left_arm": "TEST ARM L",
+   "legs": "TEST LEGS"
+  },
+  "pt-BR": {
+   "bot": "TESTEBAT",
+   "head": "CABEÇA",
+   "right_arm": "BRAÇO D",
+   "left_arm": "BRAÇO E",
+   "legs": "PERNAS"
+  },
+  "es": {
+   "bot": "PRUEBABAT",
+   "head": "CABEZA",
+   "right_arm": "BRAZO ÑU",
+   "left_arm": "BRAZO I",
+   "legs": "PIERNAS"
+  }
+ },
+ "parts": {
+  "head": {
+   "stats": {
+    "armor": 40
+   }
+  }
+ },
+ "palette": [
+  "#000000",
+  "#FF00FF",
+  "#101010",
+  "#212121",
+  "#323232",
+  "#434343",
+  "#545454",
+  "#656565",
+  "#767676",
+  "#878787",
+  "#989898",
+  "#A9A9A9",
+  "#BABABA",
+  "#CBCBCB",
+  "#DCDCDC",
+  "#EDEDED"
+ ],
+ "shop": [
+  0
+ ],
+ "encounters": [
+  {
+   "area": 0,
+   "from_phase": 0,
+   "chance": 1,
+   "level": 7
+  }
+ ]
+}

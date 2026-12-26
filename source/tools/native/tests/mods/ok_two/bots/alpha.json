@@ -1,0 +1,26 @@
+{
+ "base": 12,
+ "names": {
+  "en-US": {
+   "bot": "ALPHA",
+   "head": "ALPHA HEAD",
+   "right_arm": "ALPHA RARM",
+   "left_arm": "ALPHA LARM",
+   "legs": "ALPHA LEGS"
+  },
+  "pt-BR": {
+   "bot": "ALFA",
+   "head": "CABEÇA ALFA",
+   "right_arm": "BRAÇO D ALFA",
+   "left_arm": "BRAÇO E ALFA",
+   "legs": "PERNAS ALFA"
+  }
+ },
+ "parts": {
+  "head": {
+   "stats": {
+    "armor": 40
+   }
+  }
+ }
+}

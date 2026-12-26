@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Medabots 3D — prévia de luta</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0d12; color: #e8e8ee; font: 14px/1.4 system-ui, sans-serif; overflow: hidden; }
+  #view { position: fixed; inset: 0; }
+  #panel { position: fixed; top: 12px; left: 12px; width: 250px; padding: 12px 14px; background: rgba(14,16,24,.82);
+           border: 1px solid #2a2f40; border-radius: 10px; backdrop-filter: blur(6px); }
+  #panel h1 { font-size: 15px; margin: 0 0 8px; }
+  #panel label { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 5px 0; }
+  #panel input[type=range] { width: 120px; }
+  #panel button { width: 100%; margin-top: 6px; padding: 6px; background: #2b3350; color: #fff; border: 1px solid #44507a;
+                  border-radius: 6px; cursor: pointer; }
+  #panel button:hover { background: #36406a; }
+  #panel .row { display: flex; gap: 6px; }
+  #panel select { width: 130px; background: #1c2133; color: #e8e8ee; border: 1px solid #44507a; border-radius: 4px; }
+  #panel .who { margin-top: 10px; font-weight: 600; color: #c9cde0; border-top: 1px solid #2a2f40; padding-top: 6px; }
+  #panel { max-height: calc(100vh - 40px); overflow-y: auto; }
+  #panel .hint { color: #9aa0b4; font-size: 12px; margin-top: 8px; }
+  #hud { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; gap: 40px; }
+  .bar { width: 260px; } .bar b { font-size: 13px; letter-spacing: .05em; }
+  .bar .parts { display: grid; grid-template-columns: 70px 1fr; gap: 2px 8px; font-size: 12px; color: #c9cde0; }
+  .bar .hp { height: 8px; background: #2a2f40; border-radius: 4px; overflow: hidden; margin-top: 4px; }
+  .bar .hp i { display: block; height: 100%; background: linear-gradient(90deg, #3ddc84, #b6f25c); transition: width .3s; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="view"></div>
+<div id="panel">
+  <h1>Prévia de luta 3D</h1>
+  <div class="row"><button data-act="right">Braço dir.</button><button data-act="left">Braço esq.</button></div>
+  <div class="row"><button data-act="head">Cabeça</button><button data-act="hit">Levar dano</button></div>
+  <div class="row"><button data-act="rival">Rival ataca</button><button data-act="charge">Avançar</button></div>
+  <label>Luta automática <input type="checkbox" id="optAuto"></label>
+  <label>Câmera de cinema <input type="checkbox" id="optCine" checked></label>
+  <label>Sombras <input type="checkbox" id="optShadow" checked></label>
+  <label>Brilho (bloom) <input type="checkbox" id="optBloom" checked></label>
+  <label>Contorno (toon) <input type="checkbox" id="optToon"></label>
+  <label>Pixelado (GBA) <input type="checkbox" id="optPixel"></label>
+  <label>Sol <input type="range" id="optSun" min="0" max="360" value="140"></label>
+  <div class="hint">Arrastar: girar · roda: zoom · as peças giram nos pivôs (ombro, pescoço)</div>
+</div>
+<div id="hud"></div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { VignetteShader } from 'three/addons/shaders/VignetteShader.js';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+import { TGALoader } from 'three/addons/loaders/TGALoader.js';
+const setEmissive = (mat, r, g, b) => { for (const m of [].concat(mat)) m.emissive?.setRGB(r, g, b); };
+
+const MODELS = __MODELS__;
+const $ = id => document.getElementById(id);
+
+// ---------- renderer, scene, lights ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+$('view').appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9fc4e8);
+scene.fog = new THREE.Fog(0x9fc4e8, 30, 70);
+const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.1, 200);
+camera.position.set(0, 7, 17);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 2, 0);
+controls.enableDamping = true;
+
+scene.add(new THREE.HemisphereLight(0xdfefff, 0x6b5a48, 1.1));
+const sun = new THREE.DirectionalLight(0xfff1d6, 2.4);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 60 });
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.03;
+scene.add(sun, sun.target);
+const rim = new THREE.DirectionalLight(0x9fd0ff, 1.0);
+rim.position.set(0, 6, -12);
+scene.add(rim);
+function placeSun() {
+  const a = THREE.MathUtils.degToRad(+$('optSun').value);
+  sun.position.set(Math.cos(a) * 14, 16, Math.sin(a) * 14);
+}
+placeSun();
+
+// ---------- arena: a robattle ring on grass ----------
+function canvasTex(w, h, draw, repeat) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.magFilter = THREE.NearestFilter;
+  if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat, repeat); }
+  return t;
+}
+const grass = canvasTex(32, 32, (g, w, h) => {
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const n = (Math.sin(x * 12.9 + y * 78.2) * 43758.5) % 1;
+    g.fillStyle = n > 0.4 ? '#5fa84a' : n > -0.3 ? '#58a044' : '#4c9140';
+    g.fillRect(x, y, 1, 1);
+  }
+}, 40);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshStandardMaterial({ map: grass, roughness: 1 }));
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+const ringTex = canvasTex(64, 64, (g, w, h) => {
+  g.fillStyle = '#d8cfb8'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#c8bea4';
+  for (let y = 0; y < h; y += 8) for (let x = (y / 8 % 2) * 8; x < w; x += 16) g.fillRect(x, y, 8, 8);
+  g.strokeStyle = '#b3a88c'; g.lineWidth = 1;
+  for (let i = 0; i <= w; i += 8) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.moveTo(0, i); g.lineTo(w, i); g.stroke(); }
+}, 6);
+const ring = new THREE.Mesh(new THREE.BoxGeometry(20, 0.4, 11), new THREE.MeshStandardMaterial({ map: ringTex, roughness: 0.9 }));
+ring.position.y = 0.2; ring.receiveShadow = true; ring.castShadow = true;
+scene.add(ring);
+const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+for (const x of [-9.6, 0, 9.6]) {
+  const l = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 10.6), lineMat);
+  l.rotation.x = -Math.PI / 2; l.position.set(x, 0.41, 0); scene.add(l);
+}
+for (const [x, z] of [[-10, -5.5], [10, -5.5], [-10, 5.5], [10, 5.5]]) {
+  const p = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.3, 2.4, 12), new THREE.MeshStandardMaterial({ color: 0xc23a3a, roughness: 0.5 }));
+  p.position.set(x, 1.2, z); p.castShadow = true; scene.add(p);
+}
+// distant trees for depth
+for (let i = 0; i < 40; i++) {
+  const a = i / 40 * Math.PI * 2, r = 22 + (i * 7 % 9);
+  const t = new THREE.Group();
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.4, 2, 6), new THREE.MeshStandardMaterial({ color: 0x6b4a2f }));
+  trunk.position.y = 1;
+  const top = new THREE.Mesh(new THREE.IcosahedronGeometry(1.8, 0), new THREE.MeshStandardMaterial({ color: 0x3f8a3a, flatShading: true }));
+  top.position.y = 3;
+  t.add(trunk, top); t.position.set(Math.cos(a) * r, 0, Math.sin(a) * r * 0.8);
+  t.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  scene.add(t);
+}
+
+// ---------- the model: parts on pivots ----------
+const toonGrad = canvasTex(3, 1, (g) => { g.fillStyle = '#555'; g.fillRect(0, 0, 1, 1); g.fillStyle = '#aaa'; g.fillRect(1, 0, 1, 1); g.fillStyle = '#fff'; g.fillRect(2, 0, 1, 1); });
+toonGrad.colorSpace = THREE.NoColorSpace;
+const HEIGHT = 4.2;  // every model is scaled to this height
+
+function partGeometry(p) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p.pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(p.uv, 2));
+  if (p.nrm.some(v => v)) g.setAttribute('normal', new THREE.Float32BufferAttribute(p.nrm, 3));
+  else g.computeVertexNormals();
+  return g;
+}
+
+// remember each texture's file name (FBXLoader names them all "base_color_texture"): it tags the part
+for (const C of [THREE.TextureLoader, TGALoader]) {
+  const load = C.prototype.load;
+  C.prototype.load = function (url, ...rest) {
+    const t = load.call(this, url, ...rest);
+    if (t && !String(url).startsWith('data:')) t.userData.file = decodeURIComponent(String(url)).split(/[\\/]/).pop();
+    return t;
+  };
+}
+
+// A model's triangles, each with a tag: head / left / right / arm (side by position) / legs / body (torso or
+// legs by height) / null (unknown: joints and the like).
+function trianglesOf(M) {
+  const tris = [];
+  const push = (mat, tag, P, U, N, i) => {
+    const t = { mat, tag, p: [], uv: [], n: [] };
+    for (let k = i; k < i + 3; k++) {
+      t.p.push(P.getX(k), P.getY(k), P.getZ(k));
+      t.uv.push(U ? U.getX(k) : 0, U ? U.getY(k) : 0);
+      t.n.push(N ? N.getX(k) : 0, N ? N.getY(k) : 0, N ? N.getZ(k) : 0);
+    }
+    tris.push(t);
+  };
+  const rot = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...(M.rotate || [0, 0, 0]).map(d => THREE.MathUtils.degToRad(d))));
+  if (M.parts) {
+    const loader = new THREE.TextureLoader(), textures = {};
+    for (const [k, uri] of Object.entries(M.textures || {})) { const t = loader.load(uri); t.anisotropy = 4; textures[k] = t; }
+    const mats = {};
+    for (const p of M.parts) {
+      const mat = mats[p.texture] ||= { map: textures[p.texture] || null, uuid: 'obj:' + M.name + ':' + p.texture };
+      const g = partGeometry(p).applyMatrix4(rot);
+      const P = g.attributes.position, U = g.attributes.uv, N = g.attributes.normal;
+      const tag = M.slots?.[p.material] || p.slot;
+      for (let i = 0; i + 2 < P.count; i += 3) push(mat, tag, P, U, N, i);
+    }
+  }
+  if (M.fbx) {
+    const manager = new THREE.LoadingManager();
+    const files = Object.fromEntries(Object.entries(M.files).map(([k, v]) => [k.toLowerCase(), v]));
+    manager.setURLModifier(u => u.startsWith('data:') ? u : files[decodeURIComponent(u).split(/[\\/]/).pop().toLowerCase()] || u);
+    manager.addHandler(/\.tga$/i, new TGALoader(manager));
+    const root = new FBXLoader(manager).parse(Uint8Array.from(atob(M.fbx), c => c.charCodeAt(0)).buffer, '');
+    root.updateMatrixWorld(true);
+    root.traverse(o => {
+      if (!o.isMesh) return;
+      const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld).applyMatrix4(rot);
+      const P = g.attributes.position, U = g.attributes.uv, N = g.attributes.normal;
+      const mats = [].concat(o.material);
+      for (const gr of (g.groups.length ? g.groups : [{ start: 0, count: P.count, materialIndex: 0 }])) {
+        const mat = mats[gr.materialIndex] || mats[0];
+        const label = [o.name, mat.name, mat.map?.userData.file || ''].join(' ');
+        const tag = M.slots?.[o.name] || M.slots?.[mat.name] ||
+          (/kage|shadow/i.test(label) ? 'drop' : /head/i.test(label) ? 'head' : /arm/i.test(label) ? 'arm' : /leg/i.test(label) ? 'legs' : null);
+        if (tag === 'drop') continue;
+        for (let i = gr.start; i + 2 < gr.start + gr.count; i += 3) push(mat, tag, P, U, N, i);
+      }
+    });
+  }
+  return tris;
+}
+
+// The model on the common skeleton: four slots (head = head and torso, as in Medarot; left; right; legs),
+// scaled to HEIGHT, floor at y 0, centred, facing +z, with the joints every part plugs into.
+function loadModel(M) {
+  const tris = trianglesOf(M);
+  const all = new THREE.Box3(), v = new THREE.Vector3();
+  for (const t of tris) for (let k = 0; k < 9; k += 3) all.expandByPoint(v.set(t.p[k], t.p[k + 1], t.p[k + 2]));
+  const s = HEIGHT / (all.max.y - all.min.y), ox = (all.min.x + all.max.x) / 2, oz = (all.min.z + all.max.z) / 2;
+  for (const t of tris) {
+    for (let k = 0; k < 9; k += 3) { t.p[k] = (t.p[k] - ox) * s; t.p[k + 1] = (t.p[k + 1] - all.min.y) * s; t.p[k + 2] = (t.p[k + 2] - oz) * s; }
+    t.c = new THREE.Vector3((t.p[0] + t.p[3] + t.p[6]) / 3, (t.p[1] + t.p[4] + t.p[7]) / 3, (t.p[2] + t.p[5] + t.p[8]) / 3);
+  }
+  const hipY = (M.hip ?? 0.42) * HEIGHT;   // torso / legs split for models whose body is one piece
+  for (const t of tris) {
+    if (t.tag === 'arm') t.slot = t.c.x > 0 ? 'left' : 'right';   // faces +z: its left is +x
+    else if (t.tag === 'body') t.slot = t.c.y >= hipY ? 'head' : 'legs';
+    else if (t.tag) t.slot = t.tag;
+  }
+  const boxOf = slot => { const b = new THREE.Box3(); for (const t of tris) if (t.slot === slot) b.expandByPoint(t.c); return b; };
+  const near = {};
+  for (const sl of ['left', 'right', 'head', 'legs']) { near[sl] = boxOf(sl); if (!near[sl].isEmpty()) near[sl].expandByScalar(0.03 * HEIGHT); }
+  for (const t of tris) if (!t.slot) t.slot = ['left', 'right', 'head', 'legs'].find(sl => !near[sl].isEmpty() && near[sl].containsPoint(t.c)) || (t.c.y >= hipY ? 'head' : 'legs');
+
+  const parts = { head: [], left: [], right: [], legs: [] }, buckets = new Map();
+  for (const t of tris) {
+    const key = t.slot + '|' + t.mat.uuid;
+    if (!buckets.has(key)) buckets.set(key, { slot: t.slot, mat: t.mat, pos: [], uv: [], nrm: [] });
+    const b = buckets.get(key); b.pos.push(...t.p); b.uv.push(...t.uv); b.nrm.push(...t.n);
+  }
+  for (const b of buckets.values()) parts[b.slot].push({ geo: partGeometry(b), src: b.mat });
+
+  const B = { head: boxOf('head'), left: boxOf('left'), right: boxOf('right'), legs: boxOf('legs') };
+  const center = b => b.getCenter(new THREE.Vector3());
+  const seat = B.head.isEmpty() ? new THREE.Vector3(0, hipY, 0) : new THREE.Vector3(center(B.head).x, B.head.min.y, center(B.head).z);
+  const hip = B.legs.isEmpty() ? seat.clone() : new THREE.Vector3(center(B.legs).x, seat.y, center(B.legs).z);
+  const armPivot = side => {
+    const b = B[side];
+    if (b.isEmpty()) return null;
+    const h = b.max.y - b.min.y, inner = Math.abs(b.min.x) < Math.abs(b.max.x) ? b.min.x : b.max.x, outer = inner === b.min.x ? b.max.x : b.min.x;
+    return new THREE.Vector3(inner + (outer - inner) * 0.3, b.max.y - h * 0.3, (b.min.z + b.max.z) / 2);
+  };
+  const front = (slot, minY) => {  // the front-most vertices: the muzzle
+    const b = B[slot], acc = new THREE.Vector3(); let n = 0;
+    for (const { geo } of parts[slot]) {
+      const a = geo.attributes.position;
+      for (let i = 0; i < a.count; i++) if (a.getZ(i) > b.max.z - 0.06 * HEIGHT && a.getY(i) >= (minY ?? -1e9)) { acc.x += a.getX(i); acc.y += a.getY(i); acc.z += a.getZ(i); n++; }
+    }
+    return n ? acc.divideScalar(n) : center(b);
+  };
+  const pivots = { left: armPivot('left'), right: armPivot('right') };
+  // For a foreign arm: where this torso's side is at shoulder height (the mount), and where an arm's inner face is
+  // (the plug). The mount is the torso's outermost vertex on that side within a band around the shoulder height.
+  const torsoVerts = [];
+  for (const { geo } of parts.head) { const a = geo.attributes.position; for (let i = 0; i < a.count; i++) torsoVerts.push([a.getX(i), a.getY(i), a.getZ(i)]); }
+  const mount = side => {
+    const sign = side === 'left' ? 1 : -1, Bh = B.head;
+    if (Bh.isEmpty()) return null;
+    const th = Bh.max.y - Bh.min.y;
+    let y = pivots[side] ? pivots[side].y : Bh.min.y + th * 0.75;
+    y = Math.min(y, Bh.min.y + th * 0.8);   // shoulders sit on the torso, not on top of it
+    let best = null, zs = 0, n = 0;
+    for (const [x, vy, z] of torsoVerts) {
+      if (Math.abs(vy - y) > th * 0.12) continue;
+      if (!best || x * sign > best * sign) best = x;
+      zs += z; n++;
+    }
+    if (best === null) return null;
+    return new THREE.Vector3(best, y, n ? zs / n : center(Bh).z);
+  };
+  const plug = side => {
+    const b = B[side];
+    if (b.isEmpty()) return null;
+    const p = pivots[side];
+    return new THREE.Vector3(side === 'left' ? b.min.x : b.max.x, p.y, p.z);
+  };
+  const mounts = { left: mount('left'), right: mount('right') };
+  return {
+    name: M.name, parts, seat, hip, pivots,
+    mount: { left: mounts.left && mounts.left.sub(seat), right: mounts.right && mounts.right.sub(seat) },
+    plug: { left: plug('left'), right: plug('right') },
+    shoulder: { left: pivots.left && pivots.left.clone().sub(seat), right: pivots.right && pivots.right.clone().sub(seat) },
+    muzzle: { left: B.left.isEmpty() ? null : front('left'), right: B.right.isEmpty() ? null : front('right'),
+              head: front('head', center(B.head).y) },
+    info: [...buckets.values()].map(b => ({ slot: b.slot, map: b.mat.map?.userData?.file || b.mat.map?.name || '', tris: b.pos.length / 9 })),
+  };
+}
+
+const models = MODELS.map(loadModel);
+window.__models = models.map(m => ({ name: m.name, info: m.info }));
+
+function makeMaterial(src, tint) {
+  const one = s => {
+    const map = s && s.map || null;
+    if (map) map.colorSpace = THREE.SRGBColorSpace;
+    const col = new THREE.Color(tint);
+    if (!map && s && s.color) col.multiply(s.color);
+    const transparent = !!(s && (s.transparent || s.alphaTest));
+    return {
+      std: new THREE.MeshStandardMaterial({ map, roughness: 0.45, metalness: 0.15, color: col, transparent, alphaTest: transparent ? 0.5 : 0 }),
+      toon: new THREE.MeshToonMaterial({ map, gradientMap: toonGrad, color: col, transparent, alphaTest: transparent ? 0.5 : 0 }),
+    };
+  };
+  if (Array.isArray(src)) { const l = src.map(one); return { std: l.map(x => x.std), toon: l.map(x => x.toon) }; }
+  return one(src);
+}
+
+// A bot from four parts, each from any model: { head, left, right, legs } -> model index.
+// legs stand on the floor; the torso (head part) sits on their hip; the arms plug into the torso's shoulders.
+function buildBot(pick, tint) {
+  const root = new THREE.Group(), body = new THREE.Group();
+  root.add(body);
+  const nodes = { body }, meshes = [];
+  const addMeshes = (parent, list) => {
+    for (const { geo, src } of list) {
+      const m = makeMaterial(src, tint);
+      const mesh = new THREE.Mesh(geo, m.std);
+      mesh.userData.mats = m;
+      mesh.castShadow = mesh.receiveShadow = true;
+      parent.add(mesh); meshes.push(mesh);
+    }
+  };
+  const L = models[pick.legs], T = models[pick.head];
+  addMeshes(body, L.parts.legs);
+  const torso = new THREE.Group(); torso.position.copy(L.hip); body.add(torso); nodes.head = torso;
+  const torsoIn = new THREE.Group(); torsoIn.position.copy(T.seat).negate(); torso.add(torsoIn);
+  addMeshes(torsoIn, T.parts.head);
+  const hm = new THREE.Object3D(); hm.position.copy(T.muzzle.head); torsoIn.add(hm); nodes.headMuzzle = hm;
+  for (const side of ['left', 'right']) {
+    const A = models[pick[side]];
+    const node = new THREE.Group(); torso.add(node); nodes[side] = node;
+    // the host torso's own shoulder; a torso without that arm gets the arm model's own spot
+    // same model: the arm where it was modelled; another model's arm: its inner face against this torso's side
+    const own = pick[side] === pick.head && T.shoulder[side];
+    node.position.copy(own ? T.shoulder[side] : (T.mount[side] || T.shoulder[side] || A.shoulder[side] || new THREE.Vector3()));
+    const inner = new THREE.Group(); node.add(inner);
+    if (A.pivots[side]) {
+      inner.position.copy(own ? A.pivots[side] : A.plug[side]).negate();
+      addMeshes(inner, A.parts[side]);
+      const mz = new THREE.Object3D(); mz.position.copy(A.muzzle[side]); inner.add(mz); nodes[side + 'Muzzle'] = mz;
+    } else nodes[side + 'Muzzle'] = node;
+  }
+  const outline = [];
+  for (const mesh of meshes) {
+    const o = new THREE.Mesh(mesh.geometry, new THREE.MeshBasicMaterial({ color: 0x15121c, side: THREE.BackSide }));
+    o.visible = false;
+    o.material.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normal * 0.035;'); };
+    mesh.parent.add(o); outline.push(o);
+  }
+  root.userData = { nodes, meshes, outline };
+  return root;
+}
+
+const SLOT_LABEL = { head: 'Cabeça', right: 'Braço dir.', left: 'Braço esq.', legs: 'Pernas' };
+const nameOf = pick => {
+  const set = [...new Set(Object.values(pick))];
+  return set.length === 1 ? models[set[0]].name : ['head', 'right', 'left', 'legs'].map(s => models[pick[s]].name.slice(0, 4)).join('/');
+};
+const bots = [
+  { pick: { head: 0, left: 0, right: 0, legs: 0 }, tint: 0xffffff, home: new THREE.Vector3(-5, 0.4, 0), face: Math.PI / 2 },
+  { pick: Object.fromEntries(['head', 'left', 'right', 'legs'].map(s => [s, models.length - 1])), tint: 0xdde4ff, home: new THREE.Vector3(5, 0.4, 0), face: -Math.PI / 2 },
+];
+for (const b of bots) Object.assign(b, { hp: { Cabeça: 100, 'Braço dir.': 100, 'Braço esq.': 100, Pernas: 100 }, busy: 0, hit: 0, anim: null });
+bots[0].foe = bots[1]; bots[1].foe = bots[0];
+
+function rebuild(b) {
+  if (b.obj) scene.remove(b.obj);
+  b.obj = buildBot(b.pick, b.tint);
+  b.obj.position.copy(b.home); b.obj.rotation.y = b.face;
+  b.name = nameOf(b.pick) + (b === bots[1] ? ' (rival)' : '');
+  b.anim = null; b.busy = 0;
+  scene.add(b.obj);
+}
+for (const b of bots) rebuild(b);
+
+// part pickers
+{
+  const box = document.createElement('div');
+  box.id = 'parts';
+  box.innerHTML = bots.map((b, i) => `<div class="who">${i ? 'Rival' : 'Você'}</div>` + ['head', 'right', 'left', 'legs'].map(s =>
+    `<label>${SLOT_LABEL[s]} <select data-bot="${i}" data-slot="${s}">${models.map((m, k) => `<option value="${k}" ${b.pick[s] === k ? 'selected' : ''}>${m.name}</option>`).join('')}</select></label>`).join('')).join('') +
+    `<button id="mix">Misturar peças</button>`;
+  $('panel').appendChild(box);
+  box.addEventListener('change', e => {
+    const sel = e.target; if (!sel.dataset.slot) return;
+    const b = bots[+sel.dataset.bot];
+    b.pick[sel.dataset.slot] = +sel.value;
+    rebuild(b); applyOptions(); drawHud();
+  });
+  $('mix').addEventListener('click', () => {
+    for (const [i, b] of bots.entries()) {
+      for (const s of ['head', 'left', 'right', 'legs']) b.pick[s] = Math.random() * models.length | 0;
+      box.querySelectorAll(`select[data-bot="${i}"]`).forEach(sel => { sel.value = b.pick[sel.dataset.slot]; });
+      rebuild(b);
+    }
+    applyOptions(); drawHud();
+  });
+}
+
+// ---------- HUD ----------
+function drawHud() {
+  $('hud').innerHTML = bots.map(b => `<div class="bar"><b>${b.name}</b><div class="parts">${
+    Object.entries(b.hp).map(([k, v]) => `<span>${k}</span><div class="hp"><i style="width:${v}%"></i></div>`).join('')}</div></div>`).join('');
+}
+drawHud();
+
+// ---------- effects ----------
+const effects = [];
+const glowTex = canvasTex(64, 64, (g, w) => {
+  const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
+  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.3, 'rgba(255,230,140,.9)'); r.addColorStop(1, 'rgba(255,120,0,0)');
+  g.fillStyle = r; g.fillRect(0, 0, w, w);
+});
+glowTex.magFilter = THREE.LinearFilter;
+function glowSprite(color, size) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+  s.scale.setScalar(size);
+  return s;
+}
+function flash(pos, color, size, life) {
+  const s = glowSprite(color, size); s.position.copy(pos); scene.add(s);
+  const l = new THREE.PointLight(color, 30, 8); l.position.copy(pos); scene.add(l);
+  effects.push({ t: 0, life, update(dt, k) { s.material.opacity = 1 - k; s.scale.setScalar(size * (1 + k)); l.intensity = 30 * (1 - k); },
+                 dispose() { scene.remove(s, l); } });
+}
+function sparks(pos, color) {
+  for (let i = 0; i < 18; i++) {
+    const s = glowSprite(color, 0.25 + Math.random() * 0.2); s.position.copy(pos); scene.add(s);
+    const v = new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.9, Math.random() - 0.5).normalize().multiplyScalar(6 + Math.random() * 6);
+    effects.push({ t: 0, life: 0.5 + Math.random() * 0.3, update(dt, k) { v.y -= 18 * dt; s.position.addScaledVector(v, dt); s.material.opacity = 1 - k; },
+                   dispose() { scene.remove(s); } });
+  }
+}
+function shot(from, to, color, onHit, beam) {
+  const s = glowSprite(color, beam ? 1.1 : 0.7); s.position.copy(from); scene.add(s);
+  const trail = [];
+  const dur = from.distanceTo(to) / (beam ? 40 : 26);
+  effects.push({ t: 0, life: dur, update(dt, k) {
+      s.position.lerpVectors(from, to, k);
+      const tr = glowSprite(color, beam ? 0.8 : 0.4); tr.position.copy(s.position); scene.add(tr); trail.push({ tr, a: 1 });
+      for (const q of trail) { q.a -= dt * 4; q.tr.material.opacity = Math.max(0, q.a) * 0.6; }
+    }, dispose() { scene.remove(s); for (const q of trail) scene.remove(q.tr); onHit(); } });
+}
+
+// ---------- animation ----------
+const ease = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+const worldOf = o => o.getWorldPosition(new THREE.Vector3());
+const chestOf = b => worldOf(b.obj).add(new THREE.Vector3(0, HEIGHT * 0.55, 0));
+
+function damage(b, part, amount) {
+  b.hp[part] = Math.max(0, b.hp[part] - amount);
+  b.hit = 0.45;
+  drawHud();
+}
+
+// an action is a list of timed keys; it drives the pivots of one bot
+function act(b, kind) {
+  if (b.busy > 0) return;
+  const n = b.obj.userData.nodes, foe = b.foe;
+  if (kind === 'right' || kind === 'left') {
+    const arm = n[kind], part = kind === 'right' ? 'Braço dir.' : 'Braço esq.';
+    if (b.hp[part] <= 0) return;
+    b.busy = 1.4;
+    b.anim = { t: 0, dur: 1.4, update(t) {
+      const raise = t < 0.35 ? ease(t / 0.35) : t < 1.1 ? 1 : 1 - ease((t - 1.1) / 0.3);
+      const kick = t > 0.45 && t < 0.75 ? Math.sin((t - 0.45) / 0.3 * Math.PI) : 0;
+      arm.rotation.x = -0.25 * raise + 0.35 * kick;
+      n.body.rotation.y = (kind === 'right' ? -0.25 : 0.25) * raise;
+      n.body.position.z = -0.25 * kick;
+    }, fire: [0.45], onFire() {
+      const from = worldOf(n[kind + 'Muzzle']);
+      flash(from, 0xffc04a, 1.6, 0.25);
+      for (let i = 0; i < 3; i++) setTimeout(() => {
+        const f = worldOf(n[kind + 'Muzzle']);
+        flash(f, 0xffc04a, 1.0, 0.15);
+        shot(f, chestOf(foe).add(new THREE.Vector3(0, (Math.random() - 0.4) * 1.2, (Math.random() - 0.5) * 1.2)), 0xffb030,
+             () => { sparks(chestOf(foe), 0xffa020); damage(foe, ['Cabeça', 'Braço dir.', 'Braço esq.', 'Pernas'][Math.random() * 4 | 0], 6); });
+      }, i * 110);
+    } };
+  } else if (kind === 'head') {
+    if (b.hp['Cabeça'] <= 0) return;
+    b.busy = 2.0;
+    let charge;
+    b.anim = { t: 0, dur: 2.0, update(t) {
+      const lean = t < 0.9 ? ease(t / 0.9) : t < 1.4 ? 1 : 1 - ease((t - 1.4) / 0.6);
+      n.head.rotation.x = 0.18 * lean;
+      n.body.rotation.x = 0.08 * lean;
+      n.left.rotation.z = 0.35 * lean; n.right.rotation.z = -0.35 * lean;
+      if (t < 0.9) {
+        if (!charge) { charge = glowSprite(0x8fe8ff, 0.2); scene.add(charge); }
+        charge.position.copy(worldOf(n.headMuzzle)); charge.scale.setScalar(0.2 + 2.2 * t);
+      } else if (charge) { scene.remove(charge); charge = null; }
+    }, fire: [0.9], onFire() {
+      const from = worldOf(n.headMuzzle);
+      flash(from, 0x8fe8ff, 3, 0.4);
+      shot(from, chestOf(foe), 0x8fe8ff, () => { sparks(chestOf(foe), 0x8fe8ff); flash(chestOf(foe), 0x8fe8ff, 4, 0.5); damage(foe, 'Cabeça', 22); }, true);
+    } };
+  } else if (kind === 'charge') {
+    b.busy = 2.2;
+    const home = b.home.clone(), dir = Math.sign(foe.home.x - home.x);
+    b.anim = { t: 0, dur: 2.2, update(t) {
+      const go = t < 0.8 ? ease(t / 0.8) : t < 1.4 ? 1 : 1 - ease((t - 1.4) / 0.8);
+      b.obj.position.x = home.x + dir * 6 * go;
+      b.obj.position.y = home.y + Math.abs(Math.sin(t * 14)) * 0.15 * (t < 0.8 || t > 1.4 ? 1 : 0);
+      const swing = t > 0.8 && t < 1.2 ? Math.sin((t - 0.8) / 0.4 * Math.PI) : 0;
+      n.right.rotation.x = -1.1 * swing; n.body.rotation.y = -0.5 * swing;
+    }, fire: [1.0], onFire() { sparks(chestOf(foe), 0xffffff); flash(chestOf(foe), 0xffffff, 3, 0.3); damage(foe, 'Pernas', 14); } };
+  } else if (kind === 'hit') {
+    damage(b, 'Pernas', 5);
+  }
+}
+
+function idle(b, time) {
+  const n = b.obj.userData.nodes, s = b === bots[0] ? 0 : 1.7;
+  if (!b.anim) {
+    n.body.position.y = Math.sin(time * 2.2 + s) * 0.04;
+    n.body.rotation.set(0, Math.sin(time * 0.7 + s) * 0.05, 0);
+    n.body.position.z = 0;
+    n.left.rotation.set(Math.sin(time * 2.2 + s + 0.5) * 0.04, 0, 0);
+    n.right.rotation.set(Math.sin(time * 2.2 + s + 0.9) * 0.04, 0, 0);
+    n.head.rotation.set(0, Math.sin(time * 0.9 + s) * 0.12, 0);
+  }
+  if (b.hit > 0) {  // shake, knockback, red flash
+    const k = b.hit / 0.45;
+    n.body.position.x = Math.sin(time * 70) * 0.06 * k;
+    n.body.rotation.x = -0.15 * k;
+    for (const mesh of b.obj.userData.meshes) setEmissive(mesh.material, 0.9 * k, 0.1 * k, 0.05 * k);
+  }
+}
+
+// ---------- post ----------
+const composer = new EffectComposer(renderer);
+const renderPass = new RenderPass(scene, camera);
+composer.addPass(renderPass);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.45, 0.5, 0.85);
+composer.addPass(bloom);
+const vignette = new ShaderPass(VignetteShader);
+vignette.uniforms.offset.value = 1.0; vignette.uniforms.darkness.value = 1.1;
+composer.addPass(vignette);
+composer.addPass(new OutputPass());
+
+function applyOptions() {
+  renderer.shadowMap.enabled = $('optShadow').checked;
+  scene.traverse(o => { if (o.material) o.material.needsUpdate = true; });
+  bloom.enabled = $('optBloom').checked;
+  const toon = $('optToon').checked;
+  for (const b of bots) {
+    for (const mesh of b.obj.userData.meshes) mesh.material = toon ? mesh.userData.mats.toon : mesh.userData.mats.std;
+    for (const o of b.obj.userData.outline) o.visible = toon;
+  }
+  resize();
+  placeSun();
+}
+for (const id of ['optShadow', 'optBloom', 'optToon', 'optPixel', 'optSun']) $(id).addEventListener('input', applyOptions);
+document.querySelectorAll('[data-act]').forEach(btn => btn.addEventListener('click', () => {
+  const a = btn.dataset.act;
+  if (a === 'rival') act(bots[1], ['right', 'left', 'head'][Math.random() * 3 | 0]);
+  else act(bots[0], a);
+}));
+
+function resize() {
+  const px = $('optPixel').checked ? 0.25 : Math.min(devicePixelRatio, 2);
+  renderer.setPixelRatio(px);
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.domElement.style.imageRendering = $('optPixel').checked ? 'pixelated' : 'auto';
+  composer.setPixelRatio(px);
+  composer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+
+// ---------- loop ----------
+const clock = new THREE.Clock();
+let autoT = 1.5, userMoved = false;
+controls.addEventListener('start', () => { userMoved = true; });
+function frame() {
+  const dt = Math.min(clock.getDelta(), 0.05), time = clock.elapsedTime;
+  for (const b of bots) {
+    idle(b, time);
+    if (b.anim) {
+      const a = b.anim, before = a.t;
+      a.t += dt;
+      a.update(Math.min(a.t, a.dur));
+      if (a.fire) for (const f of a.fire) if (before < f && a.t >= f) a.onFire();
+      if (a.t >= a.dur) b.anim = null;
+    }
+    b.busy -= dt; b.hit = Math.max(0, b.hit - dt);
+    if (b.hit === 0) for (const mesh of b.obj.userData.meshes) setEmissive(mesh.material, 0, 0, 0);
+  }
+  if ($('optAuto').checked && (autoT -= dt) < 0) {
+    const b = bots[Math.random() * 2 | 0];
+    act(b, ['right', 'left', 'head', 'right', 'left', 'charge'][Math.random() * 6 | 0]);
+    autoT = 1.6 + Math.random();
+  }
+  for (let i = effects.length - 1; i >= 0; i--) {
+    const e = effects[i]; e.t += dt;
+    const k = Math.min(1, e.t / e.life);
+    e.update(dt, k);
+    if (k >= 1) { e.dispose(); effects.splice(i, 1); }
+  }
+  if ($('optCine').checked && !userMoved) {
+    const a = time * 0.12;
+    camera.position.set(Math.sin(a) * 6, 6.5 + Math.sin(time * 0.3) * 1, 16 + Math.cos(a) * 2);
+    controls.target.set(0, 2.2, 0);
+  }
+  controls.update();
+  composer.render();
+  requestAnimationFrame(frame);
+}
+applyOptions();
+frame();
+window.__bots = bots;
+window.__view = { camera, controls };
+</script>
+</body>
+</html>

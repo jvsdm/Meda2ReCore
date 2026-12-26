@@ -1,0 +1,23 @@
+{
+  "comment": "Names, help and battle messages of the Medarot 3 techniques 60-70 (EXP_M3_ACTIONS). tools/native/m3_text.py makes src/battle/m3_text.inc from this file.",
+  "langs": ["en-US", "es", "pt-BR", "ja"],
+  "names": {
+    "en-US": ["Reflect", "DmgReduce", "PerfDisabl", "Countdown", "Homesick", "ScanClear", "ConcealClr", "Buff Clear", "StanceBrk", "SpdChange", "AilChange"],
+    "es": ["Reflejo", "ReducDaño", "AnulaTodo", "CuentaAtras", "Nostalgia", "AnulExplor", "AnulOculta", "AnulaMejor", "RompeDefen", "CambiVeloc", "CambiEstad"],
+    "pt-BR": ["Reflexo", "Reduz Dano", "Anula Tudo", "Contagem", "Saudade", "Anula Radar", "Anula Ocult", "Anula Bônus", "Quebra Def.", "Troca Veloz", "Troca Status"],
+    "ja": ["はんしゃ", "ダメージけいげん", "かんぜんむこう", "カウントダウン", "ホームシック", "さくてきクリア", "いんぺいクリア", "プラスクリア", "かまえむこう", "へんか/スピード", "へんか/いじょう"]
+  },
+  "help": {
+    "en-US": ["Repels any attack on its stance.", "Reduces the damage taken.", "Nullifies the next attack.", "Shuts the enemy down when time is up.", "The enemy may turn back without acting.", "Removes the enemy team's Scout bonus.", "Removes the enemies' Conceal bonus.", "Removes an enemy's positive effects.", "Breaks the part an enemy defends with.", "Transform into a speed part.", "Transform into a status part."],
+    "es": ["Devuelve cualquier ataque.", "Reduce el daño recibido.", "Anula el siguiente ataque.", "Apaga al enemigo al acabar el tiempo.", "El enemigo puede volver sin actuar.", "Quita el Explorador del equipo enemigo.", "Quita la Ocultacion de los enemigos.", "Quita los efectos positivos del enemigo.", "Rompe la pieza con la que defiende.", "Transforma en una pieza veloz.", "Transforma en una pieza de estado."],
+    "pt-BR": ["Rebate qualquer ataque.", "Reduz o dano recebido.", "Anula o próximo ataque.", "Desliga o inimigo quando o tempo acaba.", "O inimigo pode voltar sem agir.", "Tira o Radar do time inimigo.", "Tira o Ocultar dos inimigos.", "Tira os efeitos bons de um inimigo.", "Quebra a peça com que o inimigo defende.", "Vira uma peça veloz.", "Vira uma peça de status."],
+    "ja": ["こうげきを はねかえす", "うける ダメージを へらす", "つぎの こうげきを むこうにする", "じかんぎれで てきを ていしさせる", "てきが こうどうせずに もどることがある", "てきの さくてきを けす", "てきの いんぺいを けす", "てきの よい こうかを けす", "てきの ぼうぎょパーツを こわす", "ランダムで 「スピードパーツ」に へんかする", "ランダムで 「いじょうパーツ」に へんかする"]
+  },
+  "messages": {
+    "comment": "battle message ids 0xE0-0xEB, in this order",
+    "en-US": ["Reflect stance!|Ready to repel any attack!", "Damage Reduction stance!|Damage taken is reduced!", "Perfect Disable stance!|The next attack is nullified!", "The stance failed!", "Countdown over!|The Medabot shut down!", "Enemy Scout bonus cleared!", "Enemy Conceal cleared!", "Positive effects removed!", "Defending Medapart destroyed!", "The target is not defending!", "There was nothing to clear!", "Homesick!|Turned back without acting!"],
+    "es": ["¡Postura Reflejo!|¡Listo para devolver ataques!", "¡Postura ReducDaño!|¡Recibe menos daño!", "¡Postura AnulaTodo!|¡Anula el siguiente ataque!", "¡La postura falló!", "¡Fin de la cuenta!|¡El Medabot se apagó!", "¡Explorador enemigo anulado!", "¡Ocultacion enemiga anulada!", "¡Efectos positivos quitados!", "¡Pieza defensora destruida!", "¡El objetivo no está defendiendo!", "¡No había nada que anular!", "¡Nostalgia!|¡Volvió sin actuar!"],
+    "pt-BR": ["Postura Reflexo!|Pronto para rebater ataques!", "Postura Reduz Dano!|Recebe menos dano!", "Postura Anula Tudo!|O próximo ataque é anulado!", "A postura falhou!", "Fim da contagem!|O Medabot desligou!", "Radar do inimigo anulado!", "Ocultar do inimigo anulado!", "Efeitos bons removidos!", "Peça de defesa destruída!", "O alvo não está defendendo!", "Não havia nada para anular!", "Saudade!|Voltou sem agir!"],
+    "ja": ["はんしゃの かまえ!|どんな こうげきも はねかえす!", "ダメージけいげんの かまえ!|うける ダメージが へる!", "かんぜんむこうの かまえ!|つぎの こうげきを むこうにする!", "かまえに しっぱいした!", "カウントダウン しゅうりょう!|メダロットが ていしした!", "てきの さくてきを けした!", "てきの いんぺいを けした!", "よい こうかを けした!", "ぼうぎょパーツを こわした!", "あいては ぼうぎょしていない!", "けすものが なかった!", "ホームシック!|こうどうせずに もどった!"]
+  }
+}

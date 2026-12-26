@@ -1,0 +1,16 @@
+{
+ "id": "evt_test",
+ "name": "evt_test",
+ "version": "1.0",
+ "author": "tests",
+ "api": 2,
+ "rulesets": [
+  {
+   "key": "e",
+   "base": "none",
+   "name": {"en-US": "EVT TEST"},
+   "description": {"en-US": "Scripts in text: script 205 is the mod's, its line numbered."},
+   "start": {"map": {"area": 2, "x": 7, "y": 5, "dir": "south"}, "scene": 205}
+  }
+ ]
+}

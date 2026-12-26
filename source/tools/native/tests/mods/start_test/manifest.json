@@ -1,0 +1,52 @@
+{
+ "id": "start_test",
+ "name": "start_test",
+ "version": "1.0",
+ "author": "tests",
+ "api": 2,
+ "rulesets": [
+  {
+   "key": "s",
+   "base": "none",
+   "name": {
+    "en-US": "START TEST"
+   },
+   "description": {
+    "en-US": "A start: the room, Henry, sheet 1, scene 205."
+   },
+   "start": {
+    "map": {
+     "area": 2,
+     "x": 7,
+     "y": 5,
+     "dir": "south"
+    },
+    "name_entry": true,
+    "player_name": "Henry",
+    "player_sprite": 1,
+    "scene": 205,
+    "team": [
+     {
+      "bot": 43,
+      "medal": "kabuto"
+     },
+     {
+      "head": "metabee",
+      "right_arm": 42,
+      "left_arm": 42,
+      "legs": "binario/metalbeetle",
+      "medal": 0
+     }
+    ],
+    "medals": [
+     "kuwagata",
+     5
+    ],
+    "parts": [
+     "peppercat",
+     "42/head"
+    ]
+   }
+  }
+ ]
+}

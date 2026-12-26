@@ -1,0 +1,1 @@
+return function(mod) end

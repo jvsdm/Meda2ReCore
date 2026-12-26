@@ -1,0 +1,90 @@
+{
+ "base": "Noctobat",
+ "names": {
+  "en-US": {
+   "bot": "STARFINCH",
+   "head": "FINCH BEAK",
+   "right_arm": "WING CUTTER",
+   "left_arm": "WING GUARD",
+   "legs": "TALON STEP"
+  },
+  "pt-BR": {
+   "bot": "ESTRELINHA",
+   "head": "BICO VELOZ",
+   "right_arm": "ASA CORTANTE",
+   "left_arm": "ASA ESCUDO",
+   "legs": "GARRA ÁGIL"
+  },
+  "es": {
+   "bot": "PINZÓN",
+   "head": "PICO VELOZ",
+   "right_arm": "ALA CORTANTE",
+   "left_arm": "ALA ESCUDO",
+   "legs": "GARRA ÁGIL"
+  }
+ },
+ "parts": {
+  "head": {
+   "stats": {
+    "armor": 30,
+    "success": 40,
+    "power": 12,
+    "uses_or_charge": 6,
+    "buy_price": 15
+   }
+  },
+  "right_arm": {
+   "stats": {
+    "armor": 35,
+    "success": 45,
+    "power": 18,
+    "buy_price": 12
+   }
+  },
+  "left_arm": {
+   "stats": {
+    "armor": 45,
+    "success": 30,
+    "power": 10,
+    "buy_price": 12
+   }
+  },
+  "legs": {
+   "stats": {
+    "armor": 40,
+    "propulsion": 30,
+    "evasion": 35,
+    "buy_price": 14
+   }
+  }
+ },
+ "palette": [
+  "#000000",
+  "#101828",
+  "#2A3A5C",
+  "#3E5C8A",
+  "#5A82B8",
+  "#86AEDC",
+  "#C2DCF4",
+  "#F4F8FC",
+  "#5C2A10",
+  "#9A4A1C",
+  "#D8782C",
+  "#F4B060",
+  "#285C28",
+  "#48A048",
+  "#E0D040",
+  "#F8F0A0"
+ ],
+ "shop": [
+  3
+ ],
+ "encounters": [
+  {
+   "area": 0,
+   "from_phase": 1,
+   "chance": 5,
+   "level": 8
+  }
+ ]
+}

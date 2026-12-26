@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Medabots HD-2D — prévia</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0d12; color: #e8e8ee; font: 14px/1.4 system-ui, sans-serif; overflow: hidden; }
+  #view { position: fixed; inset: 0; }
+  #panel { position: fixed; top: 12px; left: 12px; width: 250px; padding: 12px 14px; background: rgba(14,16,24,.82);
+           border: 1px solid #2a2f40; border-radius: 10px; backdrop-filter: blur(6px); }
+  #panel h1 { font-size: 15px; margin: 0 0 8px; }
+  #panel label { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 5px 0; }
+  #panel input[type=range] { width: 120px; }
+  #panel button { width: 100%; margin-top: 8px; padding: 6px; background: #2b3350; color: #fff; border: 1px solid #44507a;
+                  border-radius: 6px; cursor: pointer; }
+  #panel button:hover { background: #36406a; }
+  #panel .hint { color: #9aa0b4; font-size: 12px; margin-top: 8px; }
+  #gba { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: #0b0d12; }
+  #gba img { image-rendering: pixelated; height: min(80vh, 60vw); }
+  #gba span { position: fixed; bottom: 24px; color: #9aa0b4; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="view"></div>
+<div id="panel">
+  <h1>Prévia HD-2D</h1>
+  <label>Desfoque (diorama) <input type="checkbox" id="optBlur" checked></label>
+  <label>Sombras <input type="checkbox" id="optShadow" checked></label>
+  <label>Brilho (bloom) <input type="checkbox" id="optBloom" checked></label>
+  <label>Vinheta <input type="checkbox" id="optVignette" checked></label>
+  <label>Relevo nas paredes <input type="checkbox" id="opt3d" checked></label>
+  <label>Sol <input type="range" id="optSun" min="0" max="360" value="135"></label>
+  <label>Altura do sol <input type="range" id="optSunH" min="15" max="85" value="55"></label>
+  <label>Câmera <input type="range" id="optPitch" min="25" max="70" value="45"></label>
+  <label>Zoom <input type="range" id="optZoom" min="8" max="40" value="24"></label>
+  <button id="btnGba">Ver a tela do GBA (segure)</button>
+  <button id="btnReset">Recentralizar câmera</button>
+  <div class="hint">Setas: andar com o Ikki · arrastar: girar · roda: zoom</div>
+</div>
+<div id="gba"><img id="gbaImg" alt="Tela original do GBA"><span>Tela original do GBA (mesmo quadro)</span></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { VignetteShader } from 'three/addons/shaders/VignetteShader.js';
+
+const SCENE = __SCENE__;
+
+// Units: 1 = one 16-px cell across. Depth and height use sqrt(2) per cell, so at the default 45-degree camera a
+// floor row and a wall row of 16 px both look 16 px tall, as in the GBA's 3/4 view.
+const S = Math.SQRT2;
+const CELL = 16;
+const W = SCENE.width, H = SCENE.height;
+const coll = SCENE.collision;
+const ROWS = coll.length, COLS = coll[0].length;
+const walkable = (c, r) => r >= 0 && r < ROWS && c >= 0 && c < COLS && coll[r][c] !== '#';
+const blocked = (c, r) => r >= 0 && r < ROWS && c >= 0 && c < COLS && coll[r][c] === '#';
+
+const loadImg = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.src = src; });
+
+const view = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+view.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x07080c);
+scene.fog = new THREE.Fog(0x07080c, 40, 90);
+
+const camera = new THREE.PerspectiveCamera(28, innerWidth / innerHeight, 0.1, 400);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.enablePan = false;
+controls.minPolarAngle = THREE.MathUtils.degToRad(15);
+controls.maxPolarAngle = THREE.MathUtils.degToRad(75);
+
+function pixelTexture(img) {
+  const t = new THREE.Texture(img);
+  t.magFilter = THREE.NearestFilter;
+  t.minFilter = THREE.NearestFilter;
+  t.generateMipmaps = false;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.needsUpdate = true;
+  return t;
+}
+
+const compImg = await loadImg(SCENE.composite);
+const compTex = pixelTexture(compImg);
+// Pixel access for the side walls' colour.
+const cv = document.createElement('canvas');
+cv.width = W; cv.height = H;
+const cx = cv.getContext('2d');
+cx.drawImage(compImg, 0, 0);
+const pix = cx.getImageData(0, 0, W, H).data;
+function avgColor(px0, py0, pw, ph) {
+  let r = 0, g = 0, b = 0, n = 0;
+  for (let y = py0; y < py0 + ph; y++) for (let x = px0; x < px0 + pw; x++) {
+    const i = (y * W + x) * 4; r += pix[i]; g += pix[i + 1]; b += pix[i + 2]; n++;
+  }
+  return new THREE.Color(r / n / 255, g / n / 255, b / n / 255).convertSRGBToLinear();
+}
+
+// ---- The diorama from the collision grid ----
+// A vertical run of wall cells r0..r1 in one column stands as a block: its lowest h rows of art (h = 2 at most,
+// 1 when there is no floor in front) become the front face, standing on the edge of the row below; the rest of the
+// run's art lies on top of the block, h rows higher and h rows further back, as the 3/4 view draws it.
+let geoTex, geoSide, raised = true;
+function buildDiorama() {
+  const pos = [], nor = [], uv = [], idx = [];
+  const spos = [], snor = [], scol = [], sidx = [];
+  const height = Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
+  const uvOf = (px, py) => [px / W, 1 - py / H];
+  function quad(P, N, UV) {
+    const b = pos.length / 3;
+    P.forEach(p => pos.push(...p)); for (let i = 0; i < 4; i++) nor.push(...N); UV.forEach(t => uv.push(...t));
+    idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+  }
+  function side(P, N, col) {
+    const b = spos.length / 3;
+    P.forEach(p => spos.push(...p)); for (let i = 0; i < 4; i++) { snor.push(...N); scol.push(col.r, col.g, col.b); }
+    sidx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+  }
+  // floor, texture row r at depth r
+  const floorQuad = (c, r, y, texRow) => quad(
+    [[c, y, r * S], [c, y, (r + 1) * S], [c + 1, y, (r + 1) * S], [c + 1, y, r * S]], [0, 1, 0],
+    [uvOf(c * CELL, texRow * CELL), uvOf(c * CELL, (texRow + 1) * CELL), uvOf((c + 1) * CELL, (texRow + 1) * CELL), uvOf((c + 1) * CELL, texRow * CELL)]);
+
+  for (let c = 0; c < COLS; c++) {
+    let r = 0;
+    while (r < ROWS) {
+      if (!blocked(c, r) || !raised) { floorQuad(c, r, 0, r); r++; continue; }
+      const r0 = r; while (blocked(c, r)) r++; const r1 = r - 1, L = r1 - r0 + 1;
+      const h = walkable(c, r1 + 1) ? Math.min(L, 2) : 1;
+      const top = h * S, zf = (r1 + 1) * S;
+      // front face: art rows r1-h+1 .. r1
+      quad([[c, top, zf], [c, 0, zf], [c + 1, 0, zf], [c + 1, top, zf]], [0, 0, 1],
+           [uvOf(c * CELL, (r1 - h + 1) * CELL), uvOf(c * CELL, (r1 + 1) * CELL), uvOf((c + 1) * CELL, (r1 + 1) * CELL), uvOf((c + 1) * CELL, (r1 - h + 1) * CELL)]);
+      // top over the whole footprint (world rows r0 .. r1): world row wz shows art row wz-h. The first h rows have
+      // no art of their own (it is on the front face): they get the block's topmost pixel line stretched, a cap in
+      // the colour of the wall's upper trim.
+      for (let wz = r0; wz <= r1; wz++) {
+        const k = wz - h, y0 = k >= r0 ? k * CELL : r0 * CELL, y1 = k >= r0 ? (k + 1) * CELL : r0 * CELL + 1;
+        quad([[c, top, wz * S], [c, top, (wz + 1) * S], [c + 1, top, (wz + 1) * S], [c + 1, top, wz * S]], [0, 1, 0],
+             [uvOf(c * CELL, y0), uvOf(c * CELL, y1), uvOf((c + 1) * CELL, y1), uvOf((c + 1) * CELL, y0)]);
+        height[wz][c] = h;
+      }
+    }
+  }
+  // sides between columns of different heights
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const hh = Math.max(0, height[r][c]);
+    if (!hh) continue;
+    const col = avgColor(c * CELL, Math.max(0, (r - hh)) * CELL, CELL, CELL).multiplyScalar(0.75);
+    for (const d of [-1, 1]) {
+      const nh = (c + d >= 0 && c + d < COLS) ? Math.max(0, height[r][c + d]) : 0;
+      if (nh >= hh) continue;
+      const x = d < 0 ? c : c + 1, y0 = nh * S, y1 = hh * S, z0 = r * S, z1 = (r + 1) * S;
+      if (d < 0) side([[x, y1, z0], [x, y0, z0], [x, y0, z1], [x, y1, z1]], [-1, 0, 0], col);
+      else side([[x, y1, z1], [x, y0, z1], [x, y0, z0], [x, y1, z0]], [1, 0, 0], col);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  const gs = new THREE.BufferGeometry();
+  gs.setAttribute('position', new THREE.Float32BufferAttribute(spos, 3));
+  gs.setAttribute('normal', new THREE.Float32BufferAttribute(snor, 3));
+  gs.setAttribute('color', new THREE.Float32BufferAttribute(scol, 3));
+  gs.setIndex(sidx);
+  return [g, gs];
+}
+
+const texMat = new THREE.MeshLambertMaterial({ map: compTex });
+const sideMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+const world = new THREE.Group();
+scene.add(world);
+const texMesh = new THREE.Mesh(), sideMesh = new THREE.Mesh();
+texMesh.material = texMat; sideMesh.material = sideMat;
+for (const m of [texMesh, sideMesh]) { m.castShadow = true; m.receiveShadow = true; world.add(m); }
+function rebuild() {
+  [geoTex, geoSide] = buildDiorama();
+  texMesh.geometry.dispose(); sideMesh.geometry.dispose();
+  texMesh.geometry = geoTex; sideMesh.geometry = geoSide;
+}
+rebuild();
+const under = new THREE.Mesh(new THREE.PlaneGeometry(COLS + 40, ROWS * S + 40), new THREE.MeshLambertMaterial({ color: 0x15171f }));
+under.rotation.x = -Math.PI / 2; under.position.set(COLS / 2, -0.02, ROWS * S / 2); under.receiveShadow = true;
+scene.add(under);
+
+// ---- Characters: OAM sprites grouped by position, standing up ----
+const people = [];
+{
+  const groups = [];
+  for (const s of SCENE.sprites) {
+    if (s.prio >= 3) continue; // the GBA's drop shadows: real shadows replace them
+    let g = groups.find(g => Math.abs(g.x - s.mx) < 4 && s.my <= g.y1 + 1 && s.my + s.h >= g.y0 - 1);
+    if (!g) { g = { x: s.mx, x0: s.mx, x1: s.mx + s.w, y0: s.my, y1: s.my + s.h, parts: [] }; groups.push(g); }
+    g.parts.push(s); g.x0 = Math.min(g.x0, s.mx); g.x1 = Math.max(g.x1, s.mx + s.w);
+    g.y0 = Math.min(g.y0, s.my); g.y1 = Math.max(g.y1, s.my + s.h);
+  }
+  for (const g of groups) {
+    const c = document.createElement('canvas'); c.width = g.x1 - g.x0; c.height = g.y1 - g.y0;
+    const ctx = c.getContext('2d');
+    for (const p of g.parts.sort((a, b) => b.oam - a.oam)) ctx.drawImage(await loadImg(p.png), p.mx - g.x0, p.my - g.y0);
+    const tex = pixelTexture(c);
+    const w = c.width / CELL, h = c.height / CELL * S;
+    const geo = new THREE.PlaneGeometry(w, h); geo.translate(0, h / 2, 0);
+    const mat = new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.castShadow = true;
+    mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tex, alphaTest: 0.5 });
+    // feet on the bottom row of the sprite, a little inside its cell
+    mesh.position.set((g.x0 + g.x1) / 2 / CELL, 0, (g.y1 / CELL) * S - 0.35);
+    scene.add(mesh);
+    people.push({ mesh, cx: Math.floor((g.x0 + g.x1) / 2 / CELL), cy: Math.floor((g.y1 - 1) / CELL) });
+  }
+}
+// The player is the character nearest the GBA screen's centre.
+const camPx = SCENE.camera;
+let player = people.reduce((best, p) => {
+  const d = Math.hypot(p.mesh.position.x * CELL - (camPx[0] + 120), p.mesh.position.z / S * CELL - (camPx[1] + 88));
+  return !best || d < best.d ? { p, d } : best;
+}, null)?.p;
+
+// ---- Light ----
+const hemi = new THREE.HemisphereLight(0xdfe9ff, 0x5a4b3c, 1.25);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff0d8, 2.1);
+sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096);
+const sc = sun.shadow.camera; sc.left = -30; sc.right = 30; sc.top = 30; sc.bottom = -30; sc.near = 1; sc.far = 120;
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; sun.shadow.radius = 4;
+scene.add(sun, sun.target);
+const center = new THREE.Vector3(COLS / 2, 0, ROWS * S / 2);
+function placeSun() {
+  const az = THREE.MathUtils.degToRad(+optSun.value), el = THREE.MathUtils.degToRad(+optSunH.value), d = 50;
+  sun.position.set(center.x + Math.cos(az) * Math.cos(el) * d, Math.sin(el) * d, center.z + Math.sin(az) * Math.cos(el) * d);
+  sun.target.position.copy(center);
+}
+
+// ---- Post: bloom, tilt-shift depth blur, vignette ----
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.32, 0.5, 0.82);
+composer.addPass(bloom);
+// Tilt-shift: blur grows with the distance from a horizontal band around the player.
+const TiltShader = {
+  uniforms: { tDiffuse: { value: null }, dir: { value: new THREE.Vector2(1, 0) }, res: { value: new THREE.Vector2(innerWidth, innerHeight) },
+              focus: { value: 0.5 }, band: { value: 0.2 }, amount: { value: 4.0 } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+  fragmentShader: `
+    uniform sampler2D tDiffuse; uniform vec2 dir; uniform vec2 res; uniform float focus, band, amount; varying vec2 vUv;
+    void main(){
+      float d = max(0.0, abs(vUv.y - focus) - band);
+      float r = clamp(d * 3.0, 0.0, 1.0) * amount;
+      vec4 sum = vec4(0.0); float wsum = 0.0;
+      for (int i = -6; i <= 6; i++) {
+        float w = exp(-float(i*i) / 18.0);
+        sum += texture2D(tDiffuse, vUv + dir * float(i) * r / res) * w; wsum += w;
+      }
+      gl_FragColor = sum / wsum;
+    }`
+};
+const tiltH = new ShaderPass(TiltShader), tiltV = new ShaderPass(TiltShader);
+tiltV.uniforms.dir.value.set(0, 1);
+composer.addPass(tiltH); composer.addPass(tiltV);
+const vignette = new ShaderPass(VignetteShader);
+vignette.uniforms.offset.value = 0.95; vignette.uniforms.darkness.value = 1.25;
+composer.addPass(vignette);
+composer.addPass(new OutputPass());
+
+// ---- Camera ----
+function resetCamera() {
+  const t = player ? player.mesh.position.clone().setY(0.6) : center.clone();
+  const pitch = THREE.MathUtils.degToRad(+optPitch.value), d = +optZoom.value;
+  controls.target.copy(t);
+  camera.position.set(t.x, t.y + Math.sin(pitch) * d, t.z + Math.cos(pitch) * d);
+  controls.update();
+}
+
+// ---- UI ----
+const $ = id => document.getElementById(id);
+const optBlur = $('optBlur'), optShadow = $('optShadow'), optBloom = $('optBloom'), optVignette = $('optVignette'),
+      opt3d = $('opt3d'), optSun = $('optSun'), optSunH = $('optSunH'), optPitch = $('optPitch'), optZoom = $('optZoom');
+function applyOpts() {
+  tiltH.enabled = tiltV.enabled = optBlur.checked;
+  bloom.enabled = optBloom.checked;
+  vignette.enabled = optVignette.checked;
+  sun.castShadow = optShadow.checked;
+  if (raised !== opt3d.checked) { raised = opt3d.checked; rebuild(); }
+  placeSun();
+}
+for (const el of [optBlur, optShadow, optBloom, optVignette, opt3d, optSun, optSunH]) el.addEventListener('input', applyOpts);
+for (const el of [optPitch, optZoom]) el.addEventListener('input', resetCamera);
+$('btnReset').onclick = resetCamera;
+$('gbaImg').src = SCENE.screen;
+const gba = $('gba'), btnGba = $('btnGba');
+btnGba.addEventListener('pointerdown', () => gba.style.display = 'flex');
+addEventListener('pointerup', () => gba.style.display = 'none');
+
+// Arrows walk the player cell by cell over walkable ground.
+addEventListener('keydown', e => {
+  const d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
+  if (!d || !player) return;
+  e.preventDefault();
+  const nx = player.cx + d[0], ny = player.cy + d[1];
+  if (!walkable(nx, ny)) return;
+  player.cx = nx; player.cy = ny;
+  player.goal = new THREE.Vector3(nx + 0.5, 0, (ny + 1) * S - 0.35);
+});
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
+  tiltH.uniforms.res.value.set(innerWidth, innerHeight); tiltV.uniforms.res.value.set(innerWidth, innerHeight);
+});
+
+applyOpts();
+resetCamera();
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = clock.getDelta();
+  if (player && player.goal) {
+    const p = player.mesh.position, step = 6 * dt;
+    const delta = player.goal.clone().sub(p);
+    if (delta.length() <= step) { p.copy(player.goal); player.goal = null; } else p.add(delta.setLength(step));
+    const t = p.clone().setY(0.6), shift = t.clone().sub(controls.target);
+    controls.target.add(shift); camera.position.add(shift);
+  }
+  // Characters turn to face the camera (around the vertical axis only).
+  for (const { mesh } of people) mesh.rotation.y = Math.atan2(camera.position.x - mesh.position.x, camera.position.z - mesh.position.z);
+  // Focus band follows the player on screen.
+  if (player) {
+    const v = player.mesh.position.clone().setY(0.8).project(camera);
+    tiltH.uniforms.focus.value = tiltV.uniforms.focus.value = v.y * 0.5 + 0.5;
+  }
+  controls.update();
+  composer.render();
+});
+</script>
+</body>
+</html>

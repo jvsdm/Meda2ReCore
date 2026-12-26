@@ -1,0 +1,20 @@
+{
+ "id": "example_ruleset",
+ "name": "Example Ruleset",
+ "version": "1.0",
+ "api": 1,
+ "author": "Meda2 ReCore",
+ "rulesets": [
+  {
+   "key": "example",
+   "name": { "en-US": "EXAMPLE", "pt-BR": "EXEMPLO", "es": "EJEMPLO" },
+   "description": {
+    "en-US": "2CORE plus two extra Medabots: a|ruleset made by a mod.",
+    "pt-BR": "2CORE com dois Medabots extras:|uma Regra feita por mod.",
+    "es": "2CORE con dos Medabots extra:|unas Reglas hechas por mod."
+   },
+   "base": "2core",
+   "bots": ["binario/metalbeetle", "binario/headscissors"]
+  }
+ ]
+}

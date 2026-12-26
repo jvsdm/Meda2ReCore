@@ -1,0 +1,2 @@
+{ "id": "none_test", "name": "Total", "version": "1", "api": 1,
+  "rulesets": [ { "key": "total", "name": "TOTAL", "description": "A total conversion.", "base": "none" } ] }

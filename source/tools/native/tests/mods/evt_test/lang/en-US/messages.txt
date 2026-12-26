@@ -1,0 +1,2 @@
+# the line script 205 shows (bank=mod, id=7)
+7 = Hello from a script in text!

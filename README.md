@@ -102,6 +102,11 @@ A mod is a folder in `mods/` with a `manifest.json`. The download comes with one
 `mods/example_ruleset`, which adds the EXAMPLE ruleset (2CORE plus two extra Medabots). More samples
 are in `mods_example/`. Start with the [Mods cookbook](docs/wiki/Mods-Cookbook.md).
 
+## Source code
+
+The source code is in [`source/`](source/SOURCE.md): the decompilation, the PC port and its tools. It holds
+no part of the game: the maps and graphics are read from your ROM.
+
 ## Bugs
 
 [Open an issue](https://github.com/jvsdm/Meda2ReCore/issues/new). Say what you did, what you expected and what
