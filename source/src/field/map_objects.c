@@ -256,11 +256,17 @@ u8 field_pixel_y_to_tile(u16 y) {
 // are outside the GBA's 240 x 160 are shown on the wide sides (60 px each), for the OAM build alone: show = 1 before
 // it, 0 after puts every changed entry back, so the game's own logic (the free actor slot, the on-screen flag) sees
 // what it sees on the GBA. Also the widescreen log (--wide-log, port_main.c).
+// The field in 3D (port_voxel.c) sees more of the map than the GBA's picture: there every one on the map is shown, those
+// off the picture marked in gPortVoxelOnly (oam.c gives them no OAM entry).
 #define WIDE_PAD 60
 void port_wide_log_entity(int slot, int state, int x, int script, int area, int pos);
 extern int gPortWideBgW;
 int port_wide_shift(void);
+int port_wide_field(void);
+int port_voxel_field(void);
+u8 gPortVoxelOnly[128]; // by sprite slot
 #define WLOG(st, x)                                                                                                    \
+    if (wide)                                                                                                          \
     port_wide_log_entity(i + 49, st, x, gFieldWork.script_running ? gFieldWork.script_id : 0, FIELD_AREA,      \
                          gFieldWork.script_pos)
 static struct {
@@ -271,6 +277,7 @@ static struct {
 
 void field_wide_entities(int show) {
     s32 i, shift = show ? port_wide_shift() : 0; // the wide frame slid into the map at its edges
+    int wide = show && port_wide_field(), voxel = show && port_voxel_field();
 
     for (i = 0; i < 36; i++) {
         struct SpriteEntry *e = &gSpriteEntries[i + 49], *sh = &gSpriteEntries[i + 91];
@@ -286,6 +293,7 @@ void field_wide_entities(int show) {
                 sh->y = sWideSaved[i].sy;
                 sWideSaved[i].on = 0;
             }
+            gPortVoxelOnly[i + 49] = gPortVoxelOnly[i + 91] = 0;
             continue;
         }
         if (!gEntityStates[i + 49].active) {
@@ -294,20 +302,24 @@ void field_wide_entities(int show) {
         }
         rx = e->pos_x - gFieldWork.map_origin_x;
         ry = e->pos_y - gFieldWork.map_origin_y;
-        if (!(gBg1Scroll.y < ry + 16 && ry < gBg1Scroll.y + 0xA8)) {
-            WLOG(3, e->pos_x - gBg1Scroll.x);
-            continue;
-        }
-        if (gBg1Scroll.x < rx + 16 && rx < gBg1Scroll.x + 0xF0)
+        if (!(gBg1Scroll.y < ry + 16 && ry < gBg1Scroll.y + 0xA8))
+            state = 3;
+        else if (gBg1Scroll.x < rx + 16 && rx < gBg1Scroll.x + 0xF0)
             state = 1;
-        else if (gBg1Scroll.x - WIDE_PAD + shift < rx + 16 && rx < gBg1Scroll.x + 0xF0 + WIDE_PAD + shift &&
+        else if (wide && gBg1Scroll.x - WIDE_PAD + shift < rx + 16 && rx < gBg1Scroll.x + 0xF0 + WIDE_PAD + shift &&
                  (!gPortWideBgW || (0 < rx + 16 && rx < gPortWideBgW))) // (past the map's edge: backdrop only)
             state = 2;
         else
             state = 3;
         WLOG(state, e->pos_x - gBg1Scroll.x);
-        if (state != 2 || e->work[FIELD_SPR_BLINK_HIDDEN] == 1)
+        if (state == 1 || e->work[FIELD_SPR_BLINK_HIDDEN] == 1)
             continue;
+        if (state == 3) {
+            if (!voxel || rx <= -16 || ry <= -16 || rx >= (s32)gFieldWork.map_width * 8 ||
+                ry >= (s32)gFieldWork.map_height * 8) // (parked past the map: it would stand in the black)
+                continue;
+            gPortVoxelOnly[i + 49] = gPortVoxelOnly[i + 91] = 1;
+        }
         sWideSaved[i].on = 1;
         sWideSaved[i].flags = e->flags;
         sWideSaved[i].x = e->x;

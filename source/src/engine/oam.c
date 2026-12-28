@@ -27,6 +27,13 @@ int port_wide_field(void);
 int port_wide_ui(void); // port_main.c: the field menu's shift right in widescreen
 #define PORT_WIDE_PAD_OAM 60 // platform/pc/port.h PORT_WIDE_PAD           // port_main.c: widescreen on and the field shown
 void field_wide_entities(int show);  // map_objects.c: the NPCs on the wide sides, for this build only
+// The field in 3D (platform/pc/port_voxel.c) stands the player, the NPCs and the script actors up one by one, whole and
+// wherever they are on the map: it gets their parts here. gPortVoxelOnly: one off the GBA's picture, no OAM entry.
+int port_voxel_field(void);
+void port_voxel_sprites_begin(void);
+void port_voxel_sprite(int slot, u32 a0, u32 a1, u32 a2, int x, int y, const u16 *pal);
+extern u8 gPortVoxelOnly[128];
+#define VOXEL_SLOT(i) (((i) >= 47 && (i) <= 84) || ((i) >= 89 && (i) <= 126)) // the actors, their shadows
 #endif
 
 void build_sprite_oam(void) {
@@ -40,7 +47,7 @@ void build_sprite_oam(void) {
     struct SpritePart *part;
     struct OamData *oam;
 #ifdef PORTABLE
-    int wide = 0, ui = 0, shift = 0;
+    int wide = 0, ui = 0, shift = 0, voxel = 0, own = 0;
     u32 letter = 0;
 #endif
 
@@ -49,7 +56,9 @@ void build_sprite_oam(void) {
         return;
     }
 #ifdef PORTABLE
-    if (port_wide_field())
+    voxel = port_voxel_field();
+    port_voxel_sprites_begin();
+    if (port_wide_field() || voxel)
         field_wide_entities(1); // shown for this build only, put back at the end
 #endif
     zero = 0;
@@ -137,6 +146,9 @@ void build_sprite_oam(void) {
         if (!(obj->flags & SPRITE_FLAG_VISIBLE))
             continue;
 #ifdef PORTABLE
+        own = voxel && VOXEL_SLOT(sorted[i].idx) && !(obj->flags & SPRITE_FLAG_AFFINE) && !gPortObjFx[sorted[i].idx];
+        if (gPortVoxelOnly[sorted[i].idx] && !own)
+            continue;
         if (!(obj->frame_table & 0xF) && !(obj->flags & SPRITE_FLAG_AFFINE))
             port_sprite_frame(obj->frame, px, py);
         // the sprite font's letters: frames 0-77, and 0x8600-0x864D (the part trade's, the font at another place)
@@ -302,6 +314,15 @@ void build_sprite_oam(void) {
             gPortObjPalA2[oamIdx] = ((u16 *)gOamBuffer)[oamIdx * 4 + 2]; // port_ppu.c: still this entry
             gPortObjGlyph[oamIdx] =
                 !(obj->frame_table & 0xF) && letter == 0 && sorted[i].idx < 128 ? gPortSprGlyph[sorted[i].idx] : 0;
+            if (own) {
+                port_voxel_sprite(sorted[i].idx, oam[oamIdx].attr0, oam[oamIdx].attr1, gPortObjPalA2[oamIdx], (s16)w,
+                                  (s16)h, gPortObjPal[oamIdx]);
+                gPortObjMap[oamIdx] = 2; // not in the 3D field's passes (port_ppu.c)
+                if (gPortVoxelOnly[sorted[i].idx]) { // the entry is the next one's
+                    part++;
+                    continue;
+                }
+            }
 #endif
 
             oamIdx++;

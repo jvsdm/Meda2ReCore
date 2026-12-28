@@ -38,6 +38,8 @@ static uint8_t sObjPrioL[LW], sObjSemiL[LW], sObjWinL[LW];
 #define sObjSemi (sObjSemiL + PORT_WIDE_PAD)
 #define sObjWin (sObjWinL + PORT_WIDE_PAD)
 
+static uint32_t to_argb(uint16_t c);
+
 int gPortWideFrame;
 int gPortWideBgW;
 int16_t gPortObjX[128];
@@ -295,6 +297,47 @@ static void draw_bitmap_bg(int mode, int y, uint16_t *out) {
 static const uint8_t kObjW[3][4] = {{8, 16, 32, 64}, {16, 32, 32, 64}, {8, 8, 16, 32}};
 static const uint8_t kObjH[3][4] = {{8, 16, 32, 64}, {8, 8, 16, 32}, {16, 32, 32, 64}};
 
+// The colour of pixel (tx, ty) of a sprite entry w pixels wide, -1 where clear. mp: a mod bot's own colours; gl: a kana's
+// tile of the sprite text.
+static int obj_texel(int tile, int pal, int bpp8, int oneD, int w, int tx, int ty, const uint16_t *mp, const uint8_t *gl) {
+    uint32_t addr;
+    uint8_t idx;
+    int ti;
+    if (bpp8) {
+        ti = oneD ? tile + ((ty >> 3) * (w >> 3) + (tx >> 3)) * 2 : tile + (ty >> 3) * 32 + (tx >> 3) * 2;
+        addr = 0x10000 + (ti & 0x3FF) * 32 + (ty & 7) * 8 + (tx & 7);
+        idx = VRAM8[addr];
+        return idx ? PAL16[256 + idx] & 0x7FFF : -1;
+    }
+    ti = oneD ? tile + (ty >> 3) * (w >> 3) + (tx >> 3) : tile + (ty >> 3) * 32 + (tx >> 3);
+    addr = 0x10000 + (ti & 0x3FF) * 32 + (ty & 7) * 4 + ((tx & 7) >> 1);
+    idx = gl ? (tx < 8 && ty < 8 ? (gl[ty * 4 + (tx >> 1)] >> ((tx & 1) * 4)) & 0xF : 0)
+             : (VRAM8[addr] >> ((tx & 1) * 4)) & 0xF;
+    return idx ? (mp ? port_mods_obj_colour(mp, pal, idx) : PAL16[256 + pal * 16 + idx]) & 0x7FFF : -1;
+}
+
+void port_ppu_obj_size(uint16_t a0, uint16_t a1, int *w, int *h) {
+    int shape = a0 >> 14;
+    *w = shape == 3 ? 0 : kObjW[shape][a1 >> 14];
+    *h = shape == 3 ? 0 : kObjH[shape][a1 >> 14];
+}
+
+void port_ppu_obj(uint16_t a0, uint16_t a1, uint16_t a2, const uint16_t *pal, uint32_t *out, int stride) {
+    int w, h, x, y;
+    port_ppu_obj_size(a0, a1, &w, &h);
+    for (y = 0; y < h; y++)
+        for (x = 0; x < w; x++) {
+            int c;
+            if (out[y * stride + x])
+                continue;
+            c = obj_texel(a2 & 0x3FF, a2 >> 12, (a0 >> 13) & 1, (IO16(0) >> 6) & 1, w, (a1 & 0x1000) ? w - 1 - x : x,
+                          (a1 & 0x2000) ? h - 1 - y : y, pal, NULL);
+            if (c >= 0) // (semi-transparent, a shadow: half alpha, as in the shadows' pass)
+                out[y * stride + x] = ((a0 >> 10) & 3) == 1 ? (to_argb((uint16_t)c) & 0xFFFFFFu) | 0x80000000u
+                                                            : to_argb((uint16_t)c);
+        }
+}
+
 static void draw_objs(int y) {
     uint16_t dispcnt = IO16(0), mosaic = IO16(0x4C);
     int oneD = (dispcnt >> 6) & 1, bitmapMode = (dispcnt & 7) >= 3, i;
@@ -316,7 +359,7 @@ static void draw_objs(int y) {
         if ((!affine && dbl) || mode == 3 || shape == 3 || port_obj_hd(a0, a1, a2))
             continue; // (port_obj_hd: drawn in HD by port_text.c)
         if (gPortPpuPass && (gPortPpuPass == PORT_PASS_UI ? gPortObjMap[i]
-                                                          : !gPortObjMap[i] || (prio == 3) != (gPortPpuPass == PORT_PASS_SHADOWS)))
+                                                          : gPortObjMap[i] != 1 || (prio == 3) != (gPortPpuPass == PORT_PASS_SHADOWS)))
             continue; // the 3D field's passes (port_voxel.c): the field's actors, their shadows, the rest
         w = kObjW[shape][size];
         h = kObjH[shape][size];
@@ -352,10 +395,7 @@ static void draw_objs(int y) {
             pd = (int16_t)OAM16[p + 15];
         }
         for (px = 0; px < bw; px++) {
-            int sx = x0 + px, tx, ty, ti, spx = px;
-            uint32_t addr;
-            uint8_t idx;
-            uint16_t col;
+            int sx = x0 + px, tx, ty, spx = px, col;
             if (sx < sX0 || sx >= sX1 || (sX0 < 0 && gPortObjMap[i] && (sx < sMapX0 || sx >= sMapX1)))
                 continue; // (the sides past the map's edge show only the backdrop, as the GBA's screen would)
             if (sX0 < 0 && !gPortObjMap[i] && (sx < gPortObjDx[i] || sx >= gPortObjDx[i] + GBA_W))
@@ -375,29 +415,16 @@ static void draw_objs(int y) {
                 tx = (a1 & 0x1000) ? w - 1 - spx : spx;
                 ty = (a1 & 0x2000) ? h - 1 - sy : sy;
             }
-            if (bpp8) {
-                ti = oneD ? tile + ((ty >> 3) * (w >> 3) + (tx >> 3)) * 2 : tile + (ty >> 3) * 32 + (tx >> 3) * 2;
-                addr = 0x10000 + (ti & 0x3FF) * 32 + (ty & 7) * 8 + (tx & 7);
-                idx = VRAM8[addr];
-                if (!idx)
-                    continue;
-                col = PAL16[256 + idx] & 0x7FFF;
-            } else {
-                ti = oneD ? tile + (ty >> 3) * (w >> 3) + (tx >> 3) : tile + (ty >> 3) * 32 + (tx >> 3);
-                addr = 0x10000 + (ti & 0x3FF) * 32 + (ty & 7) * 4 + ((tx & 7) >> 1);
-                idx = gl ? (tx < 8 && ty < 8 ? (gl[ty * 4 + (tx >> 1)] >> ((tx & 1) * 4)) & 0xF : 0)
-                         : (VRAM8[addr] >> ((tx & 1) * 4)) & 0xF;
-                if (!idx)
-                    continue;
-                col = (mp ? port_mods_obj_colour(mp, pal, idx) : PAL16[256 + pal * 16 + idx]) & 0x7FFF;
-            }
+            col = obj_texel(tile, pal, bpp8, oneD, w, tx, ty, mp, gl);
+            if (col < 0)
+                continue;
             if (mode == 2) {
                 sObjWin[sx] = 1;
                 continue;
             }
             // Lowest priority value wins; on a tie the lower OAM index (drawn first) stays.
             if (prio < sObjPrio[sx]) {
-                sObj[sx] = col;
+                sObj[sx] = (uint16_t)col;
                 sObjPrio[sx] = (uint8_t)prio;
                 sObjSemi[sx] = mode == 1;
             }

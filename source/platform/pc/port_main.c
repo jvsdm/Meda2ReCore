@@ -82,6 +82,11 @@ void port_voxel_view(int *scroll_x, int *scroll_y, int *map_w, int *map_h) {
     *map_h = gFieldWork.bg_map_height * 8;
 }
 
+int port_voxel_player(int *x, int *y) {
+    *x = gFieldWork.player_x + 8, *y = gFieldWork.player_y + 8;
+    return gFieldWork.bg_map_width > 0 && *x > 0 && *y > 0 && *x < gFieldWork.bg_map_width * 8 && *y < gFieldWork.bg_map_height * 8;
+}
+
 // the field's collision map (one byte per 16-px tile, 0 walkable), tw x th tiles, its first tile at layer pixel
 // (ox, oy) (a map narrower or shorter than the screen sits in the middle of its layers: map_origin)
 const uint8_t *port_voxel_collision(int *tw, int *th, int *ox, int *oy) {
@@ -576,7 +581,7 @@ void VBlankIntrWait(void) {
 
 // The release's version, kept as one string in the exe: Meda2Studio reads it there (without starting the game) and
 // warns when the two are not from the same release. --version prints it.
-#define PORT_VERSION "1.1-beta-1"
+#define PORT_VERSION "1.1-beta-2"
 const char gPortVersion[] = "MEDA2RECORE_VERSION=" PORT_VERSION;
 
 static void exe_dir_path(char *out, size_t n, const char *name) {

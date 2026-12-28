@@ -46,7 +46,8 @@ Studio fica em `meda2recore-<versão>\studio` e acha o jogo na pasta de cima. Se
 Studio avisa e o Jogar fica desligado. Windows 10 ou mais novo, 64 bits.
 
 O guia (em inglês) está em [docs/wiki](docs/wiki/Home.md). A referência dos mods em português está em
-[docs/MODS.pt-BR.md](docs/MODS.pt-BR.md).
+[docs/MODS.pt-BR.md](docs/MODS.pt-BR.md). As mecânicas de batalha, com as contas do jogo, estão em
+[docs/BATTLE_MECHANICS.pt-BR.md](docs/BATTLE_MECHANICS.pt-BR.md).
 
 ## Código-fonte
 

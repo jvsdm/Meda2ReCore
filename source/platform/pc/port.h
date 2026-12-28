@@ -24,7 +24,7 @@ extern int gPortWideUi;
 // so the map reaches the screen's edges; the map layers and the field's sprites move with it, the rest stays
 extern int gPortWideShift;
 extern int16_t gPortObjDx[128]; // OAM entry i drawn this many pixels right (the menu's +gPortWideUi, the field's -shift)
-extern uint8_t gPortObjMap[128]; // OAM entry i is the field's (cut at the map's edge)
+extern uint8_t gPortObjMap[128]; // OAM entry i is the field's (cut at the map's edge); 2: one port_voxel.c stands up itself
 
 // port_mem.c
 int port_mem_map(void);

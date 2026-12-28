@@ -27,6 +27,7 @@ def main(argv):
         i = argv.index("--jobs")
         jobs = max(1, int(argv[i + 1]))
         argv = argv[:i] + argv[i + 2:]
+    sys.stdout.reconfigure(errors="replace")  # a test's output may hold what the console cannot show
     start = time.time()
     tests = sorted(HERE.glob("test_*.py"))
     with ThreadPoolExecutor(jobs) as pool:

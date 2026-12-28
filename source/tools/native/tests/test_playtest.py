@@ -55,6 +55,10 @@ def main(tree):
         r = run(exe, tmp, mods, "2core@24,5,4")
         if r.returncode or not re.search(r"port: start 2core area 24 tile 5,4", r.stderr):
             return f"2core ruleset: exit {r.returncode}\n{r.stderr[-400:]}"
+        # no name given: a name all the same (a text that prints it never ended without one, and the game hung)
+        m = re.search(r"port: start 2core .*, name([0-9a-f ]*), scene", r.stderr)
+        if not m or m[1].split() != ["09", "25", "25", "23"]:
+            return f"2core ruleset: started without a name: {m and m[1]}"
 
         r = subprocess.run([str(exe), "--hidden", "--mute", "--playtest", "pt_mod@70000,1,1", "--frames", "5"],
                            cwd=exe.parent, capture_output=True, text=True, timeout=120)

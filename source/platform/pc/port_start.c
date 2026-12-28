@@ -215,6 +215,11 @@ void port_start_new_game(void) {
         memcpy(gPlayerRecord.name, sTypedName, sizeof(sTypedName));
     else if (st->has_name)
         memcpy(gPlayerRecord.name, st->name, sizeof(st->name));
+    else if (!gPlayerRecord.name[0]) { // no name entry and none given (--playtest): a name all the same, texts print it
+        static const uint8_t kIkki[4] = {0x09, 0x25, 0x25, 0x23};
+        memset(gPlayerRecord.name, 0xFE, sizeof(gPlayerRecord.name));
+        memcpy(gPlayerRecord.name, kIkki, sizeof(kIkki));
+    }
     sTyped = 0;
     if (st->money >= 0)
         gPlayerRecord.money = (u32)st->money;

@@ -73,7 +73,7 @@ def play(exe, area, dump, size, shot=None):
     ini = dump.with_suffix(".ini")
     ini.write_text("hd_text = 1\nwidescreen = 1\n")
     cmd = [str(exe), "--hidden", "--mute", "--voxel", "--options", str(ini), "--playtest", f"2core@{area},{tx},{ty}",
-           "--frames", "1300"] + (["--shot-hd", str(shot)] if shot else [])
+           "--frames", "700"] + (["--shot-hd", str(shot)] if shot else [])
     r = subprocess.run(cmd, cwd=exe.parent, env=env, capture_output=True, text=True, timeout=300)
     ini.unlink(missing_ok=True)
     if shot and shot.exists():  # a small PNG to look at (the BMP is 3.5 MB)

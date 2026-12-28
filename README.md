@@ -94,6 +94,7 @@ The guide is in [docs/wiki](docs/wiki/Home.md):
 - [Saves](docs/wiki/Saves.md): slots, Expanded saves, mGBA
 - [Mods cookbook](docs/wiki/Mods-Cookbook.md): your first ruleset and your first Medabot, step by step
 - [Mods reference](docs/MODS.md): every field of a mod
+- [Battle mechanics](docs/BATTLE_MECHANICS.md): how the game calculates hits, damage, speed and the rest
 - [Troubleshooting](docs/wiki/Troubleshooting.md)
 
 ## Modding

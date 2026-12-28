@@ -484,6 +484,10 @@ void message_print_var_step(void) {
             glyph = gGameWork.varText[gGameWork.varPos + n];
             if (glyph > TEXT_CODE_WAIT) // any control code but TEXT_CODE_WAIT ends the word
                 done = 1;
+#ifdef PORTABLE
+            if (n >= sizeof(gGameWork.textBuf)) // a text without its end code: no word is longer than all of them
+                done = 1;
+#endif
         } while (!done);
 #ifdef PORTABLE
         gPortKana = 0; // the measure walked the pages; drawing walks them again from the Latin one

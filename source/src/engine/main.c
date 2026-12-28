@@ -102,6 +102,9 @@ void hw_reset_init(void) {
     *(u16 *)PLTT = 0x7FFF;
 }
 
+#ifdef PORTABLE
+void port_voxel_sprites_begin(void);
+#endif
 void clear_oam(void) {
     vu32 hidden_y, zero;
     s32 i;
@@ -110,6 +113,9 @@ void clear_oam(void) {
     CpuFastSet((void *)&hidden_y, (void *)OAM, 0x01000100);
     for (i = 0; i < 128; i++)
         gOamBuffer[i].attr0 = 0xA0;
+#ifdef PORTABLE
+    port_voxel_sprites_begin(); // the 3D field's own list of them (platform/pc/port_voxel.c)
+#endif
     zero = 0;
     CpuFastSet((void *)&zero, (void *)VRAM, 0x01006000);
 }
