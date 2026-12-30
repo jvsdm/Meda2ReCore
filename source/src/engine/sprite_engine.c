@@ -778,6 +778,26 @@ static s32 navi_lift(const struct SpriteTileRef *list) {
 #ifdef PORTABLE
 const u16 *port_mods_palette(u32 bot_id);
 const u8 *port_mods_art(u32 part_id, u32 node, u32 *size);
+u16 port_mods_pivot(u32 part_id, u32 node);
+struct PortModRig;
+struct PortRigDraw { // platform/pc/port_mods.h
+    s16 joint_right, joint_down, depth, pivot_right, pivot_down, w, h;
+    int unflip;
+};
+const struct PortModRig *port_mods_rig(u32 part_id);
+const u16 *port_rig_palette(const struct PortModRig *r, u32 node);
+u32 port_rig_load(const struct PortModRig *r, u32 node, u32 side2, u32 tile);
+int port_rig_piece(u32 ref, u32 from, u32 flip, struct PortRigDraw *o);
+void port_rig_begin(void);
+void port_rig_hold(u32 node, u32 parent, int leg, const struct PortRigDraw *o, int flip, s32 *x, s32 *y);
+void port_rig_touch(u32 node, u32 parent, u32 ref, const struct PortRigDraw *o, int flip, int mirrored, const s16 turn[4],
+                    s32 *x, s32 *y);
+void port_rig_drawn(u32 node, u32 parent, u32 ref, const struct PortRigDraw *o, int mirrored, s32 x, s32 y, const s16 m[4]);
+static u32 sPortParent; // the node the one being drawn hangs from (render_sprite_node_body)
+static u32 sPortLayer;  // ... and its part's layer (3 head, 4-5 arms, 6 legs)
+static s32 sPortRootX, sPortRootY; // the bot's root, 8.8, and its angle
+static s16 sPortRootAngle;
+static u32 sPortHip; // the first piece of its legs
 static const u16 *sPortPartPal; // set by load_part_tree while a mod bot's part loads
 static s32 sPortPartId = -1;    // the part loading (load_part_tree): a mod bot's own pictures (port_mod_art.c)
 
@@ -852,6 +872,16 @@ u32 load_sprite_tree_recursive(struct SpriteNodeDesc **nodes, struct SpriteTileR
     } else {
         size = 1;
     }
+#ifdef PORTABLE
+    if (size != 0 && sPortPartId >= 0 && port_mods_rig(sPortPartId) != NULL) { // a mod bot with a skeleton of its own
+        obj = &oams[node];
+        obj->unusedE = port_rig_load(port_mods_rig(sPortPartId), node, alt, *tile);
+        *tile += init_oam_sprite_entry(&obj->oam, desc, pal, *tile);
+        obj->oam.affineMode = affine;
+        obj->oam.bpp = 0;
+        total += size;
+    } else
+#endif
     if (size != 0 && desc->frames[frame] != NULL) {
 #ifdef PORTABLE
         size = port_part_tiles(sPortPartId, node, desc->frames[frame], *tile);
@@ -861,6 +891,9 @@ u32 load_sprite_tree_recursive(struct SpriteNodeDesc **nodes, struct SpriteTileR
             CpuCopy16((void *)0x02030800, (void *)(OBJ_VRAM0 + *tile * 32), size);
 #endif
         obj = &oams[node];
+#ifdef PORTABLE
+        obj->unusedE = sPortPartId + 1;
+#endif
         *tile += init_oam_sprite_entry(&obj->oam, desc, pal, *tile);
         if (gGameWork.noAffineSprites)
             obj->oam.affineMode = 0;
@@ -880,7 +913,7 @@ u32 load_sprite_tree_recursive(struct SpriteNodeDesc **nodes, struct SpriteTileR
 static u32 load_part_tree(u32 id, struct SpriteNodeDesc **nodes, struct SpriteTileRef *list, u8 node, u8 pal,
                           struct SpriteNodeOam *oams, u16 *tile, u32 alt) {
     u32 n;
-    sPortPartPal = port_mods_palette(id);
+    sPortPartPal = port_mods_rig(id) != NULL ? port_rig_palette(port_mods_rig(id), node) : port_mods_palette(id);
     sPortPartId = (s32)id;
     n = load_sprite_tree_recursive(nodes, list, node, pal, oams, tile, alt);
     sPortPartPal = NULL;
@@ -895,6 +928,10 @@ static u32 load_part_tree(u32 id, struct SpriteNodeDesc **nodes, struct SpriteTi
 // id: the part whose list this is (a mod bot's own pictures, port_mods_art)
 static void load_sprite_tiles_by_table(u32 id, struct SpriteNodeDesc **nodes, struct SpriteNodeOam *oams,
                                        struct SpriteTileRef *list, u8 node, u8 k) {
+#ifdef PORTABLE
+    if (port_mods_rig(id) != NULL) // each arm keeps its own picture
+        return;
+#endif
 #if EXP_NAVI_SPRITES
     // lado 1: os bracos trocam as imagens peca a peca; com tamanhos diferentes (braco 64x64 de uma peca do Navi contra
     // um do Medabots) ou peca do Navi com arte propria do lado 1 (alt), cada braco fica com a sua imagem
@@ -1036,6 +1073,65 @@ u8 build_medabot_sprite(struct SpriteWork *work, u16 *affine, u32 side, struct O
     return gSpriteWork->oamCount;
 }
 
+#ifdef PORTABLE
+// (right, down) px of a piece turned by angle, added to a place on the screen: what the engine does with a joint.
+static void port_step(s16 angle, u8 flip, s32 right, s32 down, s32 *x, s32 *y) {
+    struct ObjAffineSrcData src = {0x100, 0x100, -angle};
+    struct ObjAffineDstData m;
+
+    ObjAffineSet(&src, &m, 1, 2);
+    *y += m.pb * right + m.pd * down;
+    if (flip)
+        *x -= m.pa * right + m.pc * down;
+    else
+        *x += m.pa * right + m.pc * down;
+}
+
+// Is the node one of the Navi's pieces?
+static u32 port_navi_piece(const struct SpriteTileRef *list, u32 node) {
+#if EXP_NAVI_SPRITES
+    const struct SpriteTileRef *e = navi_entry(list, node);
+    return e != NULL && e->navi;
+#else
+    return 0;
+#endif
+}
+
+// The body of a rig's or a Navi's bot turns on its hip: the poses also push it aside, for the waists of the game's own
+// bots. The hip is drawn after it, so its place comes from the root. angle: the body's. On other legs: the pose's place.
+static void port_rig_waist(struct SpriteTree *obj, struct SpriteTileRef *list, const struct PortRigDraw *body, s16 angle,
+                           u8 flip, s32 *x, s32 *y) {
+    struct SpriteNodeDesc **nodes = obj->nodes;
+    u32 hip = sPortHip;
+    u32 from;
+    struct PortRigDraw rig;
+    s32 i;
+
+    for (i = 0; list != NULL && list[i].node != 0 && list[i].node != hip; i++)
+        ;
+    if (hip == 0 || list == NULL || list[i].node == 0 ||
+        !(obj->oams[hip].unusedE & 0x8000 || port_navi_piece(list, hip)))
+        return;
+#if EXP_NAVI_SPRITES
+    from = flip ? gMirroredPartNodeNavi[hip] : hip;
+    nodes = navi_nodes(nodes, list, hip);
+#else
+    from = flip ? gMirroredPartNode[hip] : hip;
+#endif
+    rig.joint_right = nodes[from]->jointY;
+    rig.joint_down = nodes[from]->jointX;
+    rig.depth = 0;
+    rig.pivot_right = rig.pivot_down = 0;
+    if (obj->oams[hip].unusedE & 0x8000 && (!port_rig_piece(obj->oams[hip].unusedE, from, flip, &rig) || rig.w == 0))
+        return;
+    *x = sPortRootX;
+    *y = sPortRootY;
+    port_step(sPortRootAngle, flip, rig.joint_right + (obj->oams[from].offsetY >> 8),
+              rig.joint_down + (obj->oams[from].offsetX >> 8), x, y);
+    port_step(angle, flip, body->joint_right - rig.joint_right, body->joint_down - rig.joint_down, x, y);
+}
+#endif
+
 #if EXP_NAVI_SPRITES
 static void render_sprite_node_body(struct SpriteTree *obj, struct SpriteTileRef *list, u8 node, s32 y, s32 x,
                                     s16 depth, s16 angle, u8 flip);
@@ -1079,6 +1175,24 @@ void render_sprite_node_recursive(struct SpriteTree *obj, struct SpriteTileRef *
     u32 found;
     s32 i;
     struct OamFull *entry;
+#ifdef PORTABLE
+    s32 jh = 0, jv = 0; // a mod bot's own turning point (port_mods_pivot), px right and down: the joint's
+    s32 ph, pv;         // ... and the picture's
+    u32 turned = node;  // the node whose joint is drawn (the other side: the mirrored one)
+    struct PortRigDraw rig;     // a mod bot with a skeleton of its own (platform/pc/port_mod_rig.c)
+    struct SpriteNodeDesc picture;
+    u32 rigged = 0;
+    u32 held = 0; // a rig's or a Navi's piece: it does not leave the one it hangs from
+    u32 parent = node == 1 ? 0 : sPortParent;
+    s16 turn[4] = {0x100, 0, 0, 0x100};
+
+    if (node == 1) {
+        port_rig_begin();
+        sPortHip = obj->nodes[6] != NULL ? obj->nodes[6]->child : 0;
+    }
+    if (node >= 3 && node <= 6)
+        sPortLayer = node;
+#endif
 #if EXP_NAVI_SPRITES
     const struct SpriteNodeDesc *shape; // tamanho e pivo da imagem
     u32 dflip = flip;                   // a imagem sai espelhada (navi_unflip: nao)
@@ -1094,6 +1208,9 @@ void render_sprite_node_recursive(struct SpriteTree *obj, struct SpriteTileRef *
         u8 mirror_node = gMirroredPartNode[node];
 #endif
         desc = obj->nodes[mirror_node];
+#ifdef PORTABLE
+        turned = mirror_node;
+#endif
 #if EXP_CUSTOM_MOLDS
         if (custom_desc(list, mirror_node) != NULL)
             desc = custom_desc(list, mirror_node);
@@ -1117,11 +1234,68 @@ void render_sprite_node_recursive(struct SpriteTree *obj, struct SpriteTileRef *
         dflip = 0;
     }
 #endif
+#ifdef PORTABLE
+    for (i = 0; list != NULL && list[i].node != 0 && list[i].node != node; i++)
+        ;
+    if (oam->unusedE & 0x8000 && list != NULL && list[i].node != 0) {
+        u32 from = turned == node || node == 15 || node == 18 ? node : turned; // a forearm hangs from its own arm
+        if (from != turned)
+            desc = obj->nodes[from];
+        rig.joint_right = desc->jointY;
+        rig.joint_down = desc->jointX;
+        rig.depth = desc->depthOffset;
+        rig.pivot_right = obj->nodes[node]->pivotY;
+        rig.pivot_down = obj->nodes[node]->pivotX;
+        rigged = port_rig_piece(oam->unusedE, from, flip, &rig);
+    }
+    if (oam->unusedE && !(oam->unusedE & 0x8000)) {
+        u16 at = port_mods_pivot(oam->unusedE - 1, turned);
+        jh = (s8)at;
+        jv = (s8)(at >> 8);
+    }
+    ph = jh;
+    pv = jv;
+#if EXP_NAVI_SPRITES
+    // A piece with a picture of its own for the other side (alt) has it drawn for the other arm's joint; a mod bot's
+    // is the same picture on both sides: it hangs from that joint by its own turning point.
+    if (turned != node && oam->unusedE && !(oam->unusedE & 0x8000)) {
+        const struct SpriteTileRef *e = navi_entry(list, node);
+        u32 size;
+        if (e != NULL && e->alt && !e->navi && port_mods_art(oam->unusedE - 1, node, &size) != NULL) {
+            u16 at = port_mods_pivot(oam->unusedE - 1, node);
+            shape = obj->nodes[node];
+            ph = (s8)at;
+            pv = (s8)(at >> 8);
+        }
+    }
+#endif
+#endif
     z = depth + desc->depthOffset;
     if (z < 0)
         z = 0;
     dx = desc->jointX + (offx >> 8);
     dy = desc->jointY + (offy >> 8);
+#ifdef PORTABLE
+    dx += jv;
+    dy += jh;
+    if (rigged) {
+        dx = rig.joint_down + (offx >> 8);
+        dy = rig.joint_right + (offy >> 8);
+        z = depth + rig.depth < 0 ? 0 : depth + rig.depth;
+        picture = *desc;
+        picture.width = rig.h;
+        picture.height = rig.w;
+        picture.pivotX = rig.pivot_down;
+        picture.pivotY = rig.pivot_right;
+        shape = &picture;
+        dflip = flip && !rig.unflip;
+        held = 1;
+    } else if (port_navi_piece(list, node)) {
+        rig.joint_right = desc->jointY + jh;
+        rig.joint_down = desc->jointX + jv;
+        held = 1;
+    }
+#endif
     ObjAffineSet(&src, &affine_dst, 1, 2);
     if (flip)
         src.rotation = -src.rotation;
@@ -1130,6 +1304,12 @@ void render_sprite_node_recursive(struct SpriteTree *obj, struct SpriteTileRef *
         x -= affine_dst.pa * dy + affine_dst.pc * dx;
     else
         x += affine_dst.pa * dy + affine_dst.pc * dx;
+#ifdef PORTABLE
+    if (held && parent == 3)
+        port_rig_waist(obj, list, &rig, angle + rot, flip, &x, &y);
+    else if (held)
+        port_rig_hold(node, parent, sPortLayer == 6, &rig, flip != 0, &x, &y);
+#endif
 
     if (gGameWork.noAffineSprites)
         vis = 0;
@@ -1152,6 +1332,12 @@ void render_sprite_node_recursive(struct SpriteTree *obj, struct SpriteTileRef *
         }
     } else
         found = 1;
+#ifdef PORTABLE
+    if (rigged && found && rig.w == 0) // a piece without a picture
+        found = 0;
+    if (!found)
+        rigged = held = 0;
+#endif
     if (found) {
         if (vis) {
             if (flip)
@@ -1167,6 +1353,12 @@ void render_sprite_node_recursive(struct SpriteTree *obj, struct SpriteTileRef *
                 affine_dst.pa = -affine_dst.pa;
                 affine_dst.pb = -affine_dst.pb;
             }
+#ifdef PORTABLE
+            turn[0] = affine_dst.pa;
+            turn[1] = affine_dst.pb;
+            turn[2] = affine_dst.pc;
+            turn[3] = affine_dst.pd;
+#endif
             ((struct SpriteWork *)obj->spriteWork)->affineBuf[dx] = affine_dst.pa;
             dx++;
             ((struct SpriteWork *)obj->spriteWork)->affineBuf[dx] = affine_dst.pb;
@@ -1177,11 +1369,27 @@ void render_sprite_node_recursive(struct SpriteTree *obj, struct SpriteTileRef *
             if (++((struct SpriteWork *)obj->spriteWork)->affineIdx > 0x1F)
                 ((struct SpriteWork *)obj->spriteWork)->affineIdx = 0;
         }
+#ifdef PORTABLE
+        if (held && sPortLayer == 6 && !oam->oam.bpp) {
+            struct PortRigDraw leg = rig;
+            if (!vis && dflip)
+                turn[0] = -0x100;
+            leg.pivot_right = shape->pivotY + ph;
+            leg.pivot_down = shape->pivotX + pv;
+            leg.w = shape->height;
+            leg.h = shape->width;
+            port_rig_touch(node, parent, rigged ? oam->unusedE : oam->oam.tileNum, &leg, flip != 0, dflip != 0, turn, &x, &y);
+        }
+#endif
         if (vis) {
             offx = shape->width >> 1;
             offy = shape->height >> 1;
             dx = shape->pivotX - offx;
             dy = shape->pivotY - offy;
+#ifdef PORTABLE
+            dx += pv;
+            dy += ph;
+#endif
 
             offx = y - (affine_dst.pb * dy + affine_dst.pd * dx + (offx << 8));
             offy = x - (affine_dst.pa * dy + affine_dst.pc * dx + (offy << 8));
@@ -1191,6 +1399,10 @@ void render_sprite_node_recursive(struct SpriteTree *obj, struct SpriteTileRef *
                 offy = x - ((shape->height - shape->pivotY) << 8);
             else
                 offy = x - (shape->pivotY << 8);
+#ifdef PORTABLE
+            offx -= pv * 256;
+            offy += (dflip ? ph : -ph) * 256;
+#endif
         }
         while ((s8)gSpriteWork->oamCount < 0)
             ;
@@ -1199,6 +1411,14 @@ void render_sprite_node_recursive(struct SpriteTree *obj, struct SpriteTileRef *
         entry->affineParam = z;
         if (!vis && dflip)
             entry->hFlip = 1;
+#ifdef PORTABLE
+        // The GBA cuts the corners a turned sprite has outside its box: a Navi's piece takes the box of twice the size.
+        if (vis && held && !rigged && entry->affineMode == 1 && offx >> 8 > -64 && offx >> 8 < 160) {
+            entry->affineMode = 3;
+            offx -= shape->width << 7;
+            offy -= shape->height << 7;
+        }
+#endif
         entry->y = offx >> 8;
         entry->x = (offy >> 8) & 0x3FF;
         if (depth > 0x17B)
@@ -1210,12 +1430,45 @@ void render_sprite_node_recursive(struct SpriteTree *obj, struct SpriteTileRef *
         else
             entry->priority = 0;
     }
+#ifdef PORTABLE
+    sPortParent = node;
+    if (node == 1) {
+        sPortRootX = x;
+        sPortRootY = y;
+        sPortRootAngle = angle + rot;
+    }
+    if (jh | jv) { // the pieces after it hang from where the base's joint is on the turned piece
+        src.rotation = vis ? -(angle + rot) : 0;
+        ObjAffineSet(&src, &affine_dst, 1, 2);
+        y -= affine_dst.pb * jh + affine_dst.pd * jv;
+        if (flip)
+            x += affine_dst.pa * jh + affine_dst.pc * jv;
+        else
+            x -= affine_dst.pa * jh + affine_dst.pc * jv;
+    }
+    if (held) {
+        if (!vis && dflip)
+            turn[0] = -0x100;
+        if (!rigged) {
+            rig.joint_right -= jh;
+            rig.joint_down -= jv;
+            rig.pivot_right = shape->pivotY + ph - jh;
+            rig.pivot_down = shape->pivotX + pv - jv;
+            rig.w = sPortLayer == 6 && !oam->oam.bpp ? shape->height : 0;
+            rig.h = shape->width;
+        }
+        port_rig_drawn(node, parent, rigged ? oam->unusedE : oam->oam.tileNum, &rig, dflip != 0, x, y, turn);
+    }
+#endif
     if (obj->nodes[node]->child) {
         if (!vis)
             render_sprite_node_recursive(obj, list, obj->nodes[node]->child, y, x, z, 0, flip);
         else
             render_sprite_node_recursive(obj, list, obj->nodes[node]->child, y, x, z, (s16)rot + angle, flip);
     }
+#ifdef PORTABLE
+    sPortParent = parent;
+#endif
     if (obj->nodes[node]->sibling)
         render_sprite_node_recursive(obj, list, obj->nodes[node]->sibling, oy, ox, depth, angle, flip);
 }

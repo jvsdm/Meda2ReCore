@@ -33,7 +33,7 @@ You can build the exe yourself from this source and play it with your own ROM, a
 - [SDL2](https://github.com/libsdl-org/SDL/releases) **2.32** development package for MinGW (`SDL2-devel-2.32.x-mingw.zip`)
 - Python 3
 - the **source build kit** of this source: `meda2recore-source-kit-<version>.zip`, attached to the release of
-  that version on the [releases](https://github.com/jvsdm/Meda2ReCore/releases) page (this source: 1.1-beta-2)
+  that version on the [releases](https://github.com/jvsdm/Meda2ReCore/releases) page (this source: 1.1-beta-3)
 
 Tell the build where the tools are, if they are not in `D:/build-tools`:
 

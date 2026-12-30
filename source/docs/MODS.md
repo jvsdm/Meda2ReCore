@@ -161,10 +161,56 @@ bots/starfinch/art/right_arm_1.png
 - **Size:** the piece's (16x16, 32x32, 64x32...). A PNG of another size is refused with the size it must be.
 - **Colours:** every pixel is transparent (alpha under 128) or one of the bot's 16 colours: its `palette`, or without
   one the base's head colours. Compared at 5 bits per channel. A pixel of another colour is refused with its place.
-- **Pivot and joints** stay the base's: draw the piece where the base's is. On the right side the game draws each
-  arm with the other arm's picture, mirrored, so a bot with its own arms looks the same from both sides.
+- **Pivot and joints** are the base's: draw the piece where the base's is, or move its turning point with
+  [`pivots`](#pivots-optional); for a skeleton of its own see [`rig`](#rig-optional). On the right side the game mirrors the bot
+  and draws each arm with the other arm's picture; the pieces for which the base has a picture of that side alone
+  (the forearms of Metabee and Rokusho) keep their own, so each arm still holds its weapon.
 - **The Medachange form** (a bot with `medachange`): `form_<part>_<n>.png` are the pieces of the form it borrows,
   in the form's own colours (each part's first piece's palette). They show whenever the bot is drawn transformed.
+
+### `pivots` (optional)
+
+```json
+"pivots": { "left_arm_1": [2, -6], "legs_2": [-1, 3] }
+```
+
+A bot whose own art has other proportions comes apart when it moves: its forearm turns around the place of the base's
+elbow. Here a piece (named as its picture, `<part>_<n>`) gets its turning point moved: `[right, down]` in pixels from
+the base's pivot, -32 to 32, as the bot is drawn on the left side. The standing Medabot stays the same; only its moves
+change. The Medachange form keeps the form's own.
+
+### `rig` (optional)
+
+A bot with a skeleton of its own: its pictures have any size (up to 128x128) and any colours, and the file says where
+each one turns and where it hangs. The base still gives the moves, so choose one with the same pieces.
+
+```json
+"rig": {
+  "head_1":      { "pivot": [10, 25], "joint": [-1, -10] },
+  "right_arm_0": { "pivot": [5, 4], "joint": [-9, 0] },
+  "right_arm_1": { "pivot": [6, 1], "joint": [-1, 7], "depth": -3, "side2": { "pivot": [7, 1] } }
+}
+```
+
+| field | meaning |
+|---|---|
+| `pivot` | the pixel of the picture it turns around, `[right, down]` from its top left corner |
+| `joint` | where that point sits: `[right, down]` from the pivot of the piece it hangs from (-128 to 128) |
+| `depth` | -40 to 40, added to the depth of the piece it hangs from: lower is nearer the viewer |
+| `side2` | `pivot`, `joint` and `depth` again for the right side of the field, as seen there |
+
+What a piece leaves out is the base's. The pictures are in `bots/<key>/art/` as above, without the size and colour rules:
+`<part>_<n>.png` is the bot on the left side, and `<part>_<n>_side2.png` (optional) the same piece on the right side, drawn
+as it is seen there. Without it the game mirrors the first. Unlike a bot of the game, each arm keeps its own picture on
+both sides. A piece with no picture is not drawn.
+
+The game's poses push the shoulders and other pieces aside, for the wide shoulders of its own bots. A bot with a rig stays
+together, as in Navi: the head and the arms only turn, each in its place on the piece it hangs from (a shoulder: on the
+body, `head_0`), and the body turns on the hip's `pivot` (`legs_0`). Thighs and feet follow the poses, but never go further from
+the picture they hang from than when standing. So put each `pivot` where the two pictures meet.
+
+`palette` then only colours the small Medabot of the field and the lists. `pivots` is not for a bot with a rig, and a rig
+needs its pictures. At most 255 bots have one.
 
 ### `medachange` (optional)
 
@@ -284,7 +330,7 @@ A ruleset can say how its NEW GAME (and NEW GAME+) begins, instead of the base's
 | `money` | the wallet, in cents: 0-99999 (`5000` is $50.00). Without it the game's $0 |
 | `team` | up to 3 Medabots, already built: `bot` gives its four parts (a bot of the game, or one of the mod's own by its key, `"starfinch"`); `head`, `right_arm`, `left_arm`, `legs` pick part by part (and override `bot`'s). The four parts must share a gender. `medal` is required, a different one for each Medabot. A part of a pack that is off leaves that Medabot out |
 | `medals` | Medals more in the Medals list (a start with `team` or `medals` opens with the Medawatch on: B in the field) |
-| `parts` | Medaparts more: a bot (its four) or one part, `<bot>/head` (`right_arm`, `left_arm`, `legs`) |
+| `parts` | Medaparts more, up to 64 entries: a bot (its four; one of the mod's own by its key too) or one part, `<bot>/head` (`right_arm`, `left_arm`, `legs`) |
 
 A bot is its number, its name as the game writes it (`METABEE`, any case) or a key of the Expanded's plan
 (`binario/metalbeetle`). A Medal is its number (0-29) or its name (`kabuto`); a mod's new Medal (030-593,

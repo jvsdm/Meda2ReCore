@@ -281,6 +281,11 @@ const uint16_t *port_mods_palette(uint32_t bot_id) {
     return b && b->has_palette ? b->palette : NULL;
 }
 
+const struct PortModRig *port_mods_rig(uint32_t bot_id) {
+    const struct PortModBot *b = bot_id < FIRST || bot_id >= FIRST + NSLOTS ? NULL : sBot[bot_id - FIRST];
+    return b ? b->rig : NULL;
+}
+
 static struct PortModBot *form_bot(uint32_t legs_id) {
     struct PortModBot *b;
     if (legs_id < FIRST || legs_id >= FIRST + NSLOTS)
@@ -337,6 +342,13 @@ const uint8_t *port_mods_art(uint32_t part_id, uint32_t node, uint32_t *size) {
         return NULL;
     *size = b->art_size[node];
     return b->art[node];
+}
+
+uint16_t port_mods_pivot(uint32_t part_id, uint32_t node) {
+    const struct PortModBot *b;
+    if (node >= 64 || part_id < FIRST || part_id >= FIRST + NSLOTS || !(b = sBot[part_id - FIRST]))
+        return 0;
+    return (uint16_t)((uint8_t)b->pivot[node][0] | (uint8_t)b->pivot[node][1] << 8);
 }
 
 int port_mods_shop(int shop_id, uint16_t *ids, int max) {

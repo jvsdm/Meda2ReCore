@@ -17,6 +17,8 @@ struct PortModEncounter {
     int area, from_phase, chance, level;
 };
 
+struct PortModRig; // a bot's own skeleton (port_mod_rig.c)
+
 struct PortModBot {
     char key[32];                                 // bots/<key>.json (lower case, '-' and ' ' as '_')
     int base;                                     // the game's bot whose skeleton, drawings and moves it uses
@@ -31,6 +33,8 @@ struct PortModBot {
     uint8_t *art[64];                             // its own pictures by skeleton node (bots/<key>/art: 4bpp tiles), NULL = the base's
     uint16_t art_size[64];
     int art_count;
+    int8_t pivot[64][2];                          // "pivots": px right, down its turning point is from the base's, by node
+    struct PortModRig *rig;                       // "rig": its own skeleton and pictures of any size, NULL = the base's
     uint8_t *form_art[64];                        // its own pictures of the form (bots/<key>/art/form_*), by node
     uint16_t form_art_size[64];
     int form;                                     // Medachange: the game's form (1-53) it borrows the picture of, 0 none
@@ -56,6 +60,44 @@ void port_mods_form_drawn(uint32_t form_id, uint32_t legs_id);
 int port_mod_art_read(const char *mod_dir, struct PortModBot *b, char *err, int errlen);
 // A mod bot's own picture of a skeleton node while the sprite engine loads part part_id (port_mods_apply.c), NULL none.
 const uint8_t *port_mods_art(uint32_t part_id, uint32_t node, uint32_t *size);
+struct cJSON;
+// The bot file's "pivots" (port_mod_art.c): 0, or -1 and err says why.
+int port_mod_pivots_read(const struct cJSON *v, struct PortModBot *b, char *err, int errlen);
+// How far a mod bot moves a piece's turning point: px right in the low byte, down in the high one (s8 each), 0 none.
+uint16_t port_mods_pivot(uint32_t part_id, uint32_t node);
+
+// ---- a mod bot's own skeleton (port_mod_rig.c, docs/MODS.md "rig")
+struct PortPiece { // a picture: 0 clear, else 0x8000 | the 15-bit colour
+    uint16_t w, h;
+    const uint16_t *bank; // its part's 16 colours, as its palette bank is loaded (0: unused)
+    uint16_t px[];
+};
+struct PortRigDraw { // a piece as the sprite engine draws it; what the rig does not say stays as the caller put it
+    int16_t joint_right, joint_down, depth; // from the parent
+    int16_t pivot_right, pivot_down;        // in the picture
+    int16_t w, h;                           // 0: no picture
+    int unflip;                             // the picture is the right side's own: not mirrored there
+};
+int port_mod_rig_read(const char *mod_dir, const struct cJSON *j, struct PortModBot *b, char *err, int errlen);
+void port_mod_rig_free(struct PortModBot *b);
+const struct PortModRig *port_mods_rig(uint32_t part_id); // the rig of the mod bot whose part it is, NULL none
+const uint16_t *port_rig_palette(const struct PortModRig *r, uint32_t node); // the bank of the node's part
+// Leaves the piece's mark at an OBJ tile; the reference the engine keeps to draw it (bit 15 set).
+uint32_t port_rig_load(const struct PortModRig *r, uint32_t node, uint32_t side2, uint32_t tile);
+const struct PortPiece *port_rig_tile(uint32_t tile); // the picture marked at an OBJ tile, NULL: common tiles
+int port_rig_piece(uint32_t ref, uint32_t from, uint32_t flip, struct PortRigDraw *o); // from: the node of the joint
+// The pieces of a rig's or a Navi's bot stay together (port_mod_rig.c). parent: the node the piece hangs from (a part's
+// layer, 3-6, for its first piece, 0 none); x, y: its turning point on the screen, 8.8. Call hold before a piece is drawn,
+// drawn after. ref: a rig's piece (port_rig_load) or the first OBJ tile of a piece of the game.
+void port_rig_begin(void); // a new bot
+void port_rig_hold(uint32_t node, uint32_t parent, int leg, const struct PortRigDraw *o, int flip, int32_t *x, int32_t *y);
+void port_rig_touch(uint32_t node, uint32_t parent, uint32_t ref, const struct PortRigDraw *o, int flip, int mirrored,
+                    const int16_t turn[4], int32_t *x, int32_t *y); // a leg, once turned
+void port_rig_drawn(uint32_t node, uint32_t parent, uint32_t ref, const struct PortRigDraw *o, int mirrored, int32_t x,
+                    int32_t y, const int16_t m[4]); // m: the piece's affine matrix (pa, pb, pc, pd)
+uint16_t port_rig_colour(const struct PortPiece *p, uint16_t c, int bank);
+int port_mods_blend_colour(int bank, uint16_t *c); // the running blend of a bank on another colour: 0 none matches
+int port_mods_blend_from(int bank, const uint16_t *src, uint16_t *out); // the bank's colours before it: src (0: unused)
 
 // A ruleset of a mod (manifest.json "rulesets"): a plan-based ruleset of the game (2core, shingata, navi) plus groups
 // of the Expanded plan by bot key (gPortPlanAll, port_rulesets.h).
@@ -65,7 +107,7 @@ const uint8_t *port_mods_art(uint32_t part_id, uint32_t node, uint32_t *size);
 #define PORT_START_NAME 10       // characters of a start's player_name (the name entry's limit)
 
 #define PORT_START_TEAM 3   // Medabots a start's team holds
-#define PORT_START_ITEMS 32 // entries of a start's "parts"
+#define PORT_START_ITEMS 64 // entries of a start's "parts"
 struct PortModStartBot {
     int parts[4]; // head, right arm, left arm, legs: bot ids (-1 with mod_bot: its slot, at NEW GAME)
     char mod_bot[32]; // "bot": a bot of this mod by key (bots/<key>.json), "" none
@@ -87,6 +129,7 @@ struct PortModStart {
     struct PortModStartBot team[PORT_START_TEAM];
     int nmedals, medals[594];                                     // Medals more (ids)
     int nparts, part_bot[PORT_START_ITEMS], part_kind[PORT_START_ITEMS]; // Medaparts more; kind -1: all four
+    char part_mod_bot[PORT_START_ITEMS][32]; // a bot of this mod by key (part_bot -1: its slot, at NEW GAME), "" none
     int nmedalias;       // "medalias" (Medalia, port_medalia.h): type 0-7, level 0-80, the Medal it sits in (-1 none)
     int medalia_type[30], medalia_level[30], medalia_medal[30];
 };

@@ -49,6 +49,7 @@ void AgbMain(void);
 
 int gPortFrame;
 int gPortTrace;
+static int sSceneOff; // --scene-off: Robattles without close-ups (the game's option), and a line on stderr for each guard
 int gPortAutoBattle; // --auto-battle: the team's Medabots always take the Auto command (the AI picks; tests)
 extern uint16_t gPortScriptKeys;
 extern int gPortHidden;
@@ -431,6 +432,21 @@ static void debug_hooks(void) {
         gGameSubState = 0;
         fprintf(stderr, "port: frame %d: battle %d\n", gPortFrame, sBattleId);
     }
+#if EXP_OPTION_SCENE
+    if (sSceneOff) { // a Medabot that jumped in front of another one: is it back where it was?
+        static int guard, x, y;
+        int now = gGameMode == 0 ? gBattleWork.guardBot : 0;
+        gSaveStatus.sceneOff = 1;
+        if (now && !guard) {
+            x = gSpriteEntries[BOT_SPRITE_LEGS(now - 1)].x;
+            y = gSpriteEntries[BOT_SPRITE_LEGS(now - 1)].y;
+        } else if (!now && guard && gGameMode == 0) {
+            fprintf(stderr, "port: frame %d: guard %d from %d,%d back at %d,%d\n", gPortFrame, guard - 1, x, y,
+                    gSpriteEntries[BOT_SPRITE_LEGS(guard - 1)].x, gSpriteEntries[BOT_SPRITE_LEGS(guard - 1)].y);
+        }
+        guard = now;
+    }
+#endif
 #if EXP_MEDACHANGE
     if (sMcAt >= 0 && gPortFrame >= sMcAt && sMcRec >= 0 && sMcRec < 6 && !gBattleBots[sMcRec].medachangeTurns)
         gBattleBots[sMcRec].medaforceGauge = 0x50; // kept full until it transforms (the MF cross's own way)
@@ -581,7 +597,7 @@ void VBlankIntrWait(void) {
 
 // The release's version, kept as one string in the exe: Meda2Studio reads it there (without starting the game) and
 // warns when the two are not from the same release. --version prints it.
-#define PORT_VERSION "1.1-beta-2"
+#define PORT_VERSION "1.1-beta-3"
 const char gPortVersion[] = "MEDA2RECORE_VERSION=" PORT_VERSION;
 
 static void exe_dir_path(char *out, size_t n, const char *name) {
@@ -720,6 +736,8 @@ int main(int argc, char **argv) {
             gPortHidden = 1;
         else if (!strcmp(argv[i], "--medal-level-up") && i + 1 < argc)
             sscanf(argv[++i], "%d@%d", &sMedalUpAt, &sMedalUpTo);
+        else if (!strcmp(argv[i], "--scene-off"))
+            sSceneOff = 1;
         else if (!strcmp(argv[i], "--auto-battle"))
             gPortAutoBattle = 1;
         else if (!strcmp(argv[i], "--trace"))

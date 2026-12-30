@@ -356,6 +356,7 @@ static void draw_objs(int y) {
         int16_t pa = 0x100, pb = 0, pc = 0, pd = 0x100;
         const uint16_t *mp = gPortObjPal[i] && gPortObjPalA2[i] == a2 ? gPortObjPal[i] : NULL; // a mod bot
         const uint8_t *gl = gPortObjGlyph[i] && gPortObjPalA2[i] == a2 ? port_kana_sprite_tile(gPortObjGlyph[i]) : NULL;
+        const struct PortPiece *piece;
         if ((!affine && dbl) || mode == 3 || shape == 3 || port_obj_hd(a0, a1, a2))
             continue; // (port_obj_hd: drawn in HD by port_text.c)
         if (gPortPpuPass && (gPortPpuPass == PORT_PASS_UI ? gPortObjMap[i]
@@ -369,7 +370,14 @@ static void draw_objs(int y) {
             bw *= 2;
             bh *= 2;
         }
-        sy = (y - (a0 & 0xFF)) & 0xFF;
+        piece = bpp8 ? NULL : port_rig_tile((uint32_t)tile); // a mod bot's picture of any size (port_mod_rig.c)
+        if (piece) {
+            w = piece->w;
+            h = piece->h;
+            bw = affine ? ((w + h) | 1) + 1 : w; // room to turn
+            bh = affine ? bw : h;
+        }
+        sy = (y - (a0 & 0xFF) + (piece ? (bh - h) / 2 : 0)) & 0xFF;
         if (sy >= bh)
             continue;
         if ((a0 & 0x1000) && moV > 1) {
@@ -387,6 +395,8 @@ static void draw_objs(int y) {
             x0 = gPortObjX[i]; // the whole X (oam.c): a sprite on the wide sides
         if (sX0 < 0)
             x0 += gPortObjDx[i]; // the field menu's at the wide right edge, the field's with the slid map
+        if (piece)
+            x0 -= (bw - w) / 2;
         if (affine) {
             int p = ((a1 >> 9) & 0x1F) * 16;
             pa = (int16_t)OAM16[p + 3];
@@ -415,7 +425,10 @@ static void draw_objs(int y) {
                 tx = (a1 & 0x1000) ? w - 1 - spx : spx;
                 ty = (a1 & 0x2000) ? h - 1 - sy : sy;
             }
-            col = obj_texel(tile, pal, bpp8, oneD, w, tx, ty, mp, gl);
+            if (piece)
+                col = piece->px[ty * w + tx] ? port_rig_colour(piece, piece->px[ty * w + tx], pal) : -1;
+            else
+                col = obj_texel(tile, pal, bpp8, oneD, w, tx, ty, mp, gl);
             if (col < 0)
                 continue;
             if (mode == 2) {

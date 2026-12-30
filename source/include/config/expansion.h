@@ -113,6 +113,15 @@
 #endif
 #endif
 
+// The Silver Locket is not left blocked after a Partsun Rally quest (field/vehicle_menu.c, locket_quest_running).
+#ifndef EXP_LOCKET_FIX
+#ifdef PORTABLE
+#define EXP_LOCKET_FIX 1
+#else
+#define EXP_LOCKET_FIX 0
+#endif
+#endif
+
 #if EXP_BIG_SAVE && NUM_MEDABOTS <= 252
 #error "EXP_BIG_SAVE needs 16-bit part ids (NUM_MEDABOTS > 252)"
 #endif

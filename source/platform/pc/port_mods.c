@@ -461,8 +461,14 @@ static int read_bot(struct PortMod *m, const char *file, const cJSON *j, struct 
         return 1;
     {
         char aerr[220];
-        if (port_mod_art_read(m->dir, b, aerr, sizeof(aerr)))
+        v = cJSON_GetObjectItemCaseSensitive(j, "rig");
+        if (v ? port_mod_rig_read(m->dir, v, b, aerr, sizeof(aerr)) : port_mod_art_read(m->dir, b, aerr, sizeof(aerr)))
             return fail(m, "%s", aerr);
+        if (v && cJSON_GetObjectItemCaseSensitive(j, "pivots"))
+            return fail(m, "%s: pivots: a bot with a rig has its pivots there", file);
+        v = cJSON_GetObjectItemCaseSensitive(j, "pivots");
+        if (v && port_mod_pivots_read(v, b, aerr, sizeof(aerr)))
+            return fail(m, "%s: %s", file, aerr);
     }
     v = cJSON_GetObjectItemCaseSensitive(j, "shop");
     if (v) {
@@ -652,16 +658,11 @@ static int read_team(struct PortMod *m, const char *rs, const cJSON *j, struct P
             snprintf(b->mod_bot, sizeof(b->mod_bot), "%s", whole->valuestring);
             for (k = 0; k < 4; k++)
                 b->parts[k] = -1;
-            if (!med || !cJSON_IsNumber(med) || med->valuedouble < 0 || med->valuedouble > 593 ||
-                (b->medal = med->valueint) < 0)
-                return fail(m, "manifest.json: ruleset %s: start.team[%d].medal missing", rs, n);
-            st->nteam++;
-            continue;
         }
-        if (whole && id < 0)
+        if (whole && id < 0 && !b->mod_bot[0])
             return fail(m, "manifest.json: ruleset %s: start.team[%d].bot: %s is not a bot", rs, n,
                         ref_text(whole, buf, sizeof(buf)));
-        for (k = 0; k < 4; k++) {
+        for (k = 0; k < 4 && !b->mod_bot[0]; k++) {
             const cJSON *p = cJSON_GetObjectItemCaseSensitive(e, kPartKeys[k]);
             b->parts[k] = id;
             if (p && (b->parts[k] = resolve_bot(p)) < 0)
@@ -671,7 +672,7 @@ static int read_team(struct PortMod *m, const char *rs, const cJSON *j, struct P
                 return fail(m, "manifest.json: ruleset %s: start.team[%d]: \"bot\" or all four of head, right_arm, "
                                "left_arm, legs", rs, n);
         }
-        for (k = 1; k < 4; k++)
+        for (k = 1; k < 4 && !b->mod_bot[0]; k++)
             if (port_part_female(b->parts[k], k) != port_part_female(b->parts[0], 0))
                 return fail(m, "manifest.json: ruleset %s: start.team[%d]: the parts' genders differ", rs, n);
         if (!med)
@@ -765,9 +766,12 @@ static int read_start_parts(struct PortMod *m, const char *rs, const cJSON *j, s
         return fail(m, "manifest.json: ruleset %s: start.parts must be a list of bots or bot/part", rs);
     cJSON_ArrayForEach(e, j) {
         int n = st->nparts, kind = -1, k, bot;
+        char key[64] = "";
         if (n == PORT_START_ITEMS)
             return fail(m, "manifest.json: ruleset %s: start.parts: at most %d", rs, PORT_START_ITEMS);
         bot = resolve_bot(e); // a number, a name, or a whole plan key ("binario/metalbeetle")
+        if (bot < 0 && cJSON_IsString(e))
+            snprintf(key, sizeof(key), "%s", e->valuestring);
         if (bot < 0 && cJSON_IsString(e) && strrchr(e->valuestring, '/')) { // "<bot>/<part>"
             const char *slash = strrchr(e->valuestring, '/');
             char pre[64];
@@ -784,8 +788,13 @@ static int read_start_parts(struct PortMod *m, const char *rs, const cJSON *j, s
                 return fail(m, "manifest.json: ruleset %s: start.parts[%d]: part must be head, right_arm, left_arm or "
                                "legs", rs, n);
             kind = k == 4 ? -1 : k;
+            if (kind >= 0)
+                snprintf(key, sizeof(key), "%s", pre);
         }
-        if (bot < 0)
+        st->part_mod_bot[n][0] = 0; // a bot of this mod by key: checked once its bots are read (as start.team's)
+        if (bot < 0 && key[0] && !strchr(key, '/') && strlen(key) < sizeof(st->part_mod_bot[n]))
+            snprintf(st->part_mod_bot[n], sizeof(st->part_mod_bot[n]), "%s", key);
+        if (bot < 0 && !st->part_mod_bot[n][0])
             return fail(m, "manifest.json: ruleset %s: start.parts[%d]: %s is not a bot", rs, n,
                         ref_text(e, buf, sizeof(buf)));
         st->part_bot[n] = bot;
@@ -1183,6 +1192,14 @@ static void mod_maps(struct PortMod *m) {
                 fail(m, "manifest.json: ruleset %s: start.team[%d].bot: \"%s\" is not a bot (of the game or of the mod)",
                      m->rulesets[r].key, k, st->team[k].mod_bot);
         }
+        for (k = 0; !m->error && k < st->nparts; k++) { // and so is one of its parts
+            int b;
+            for (b = 0; st->part_mod_bot[k][0] && b < m->bot_count && strcmp(m->bots[b].key, st->part_mod_bot[k]); b++)
+                ;
+            if (st->part_mod_bot[k][0] && b == m->bot_count)
+                fail(m, "manifest.json: ruleset %s: start.parts[%d]: \"%s\" is not a bot (of the game or of the mod)",
+                     m->rulesets[r].key, k, st->part_mod_bot[k]);
+        }
         for (k = 0; !m->error && k < st->nteam; k++)
             if (st->team[k].medal >= PORT_GAME_MEDALS && !port_mod_medals_has(m->id, st->team[k].medal))
                 fail(m, "manifest.json: ruleset %s: start.team[%d].medal %d: the mod has no medals/%03d.json",
@@ -1207,6 +1224,7 @@ void port_mods_free(struct PortMod *mods, int n) {
             for (l = 0; l < PORT_MOD_LANGS; l++)
                 for (k = 0; k < PORT_MOD_NAMES; k++)
                     free(mods[i].bots[b].names[l][k]);
+            port_mod_rig_free(&mods[i].bots[b]);
             for (k = 0; k < 64; k++)
                 free(mods[i].bots[b].art[k]), free(mods[i].bots[b].form_art[k]);
         }

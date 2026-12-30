@@ -57,11 +57,29 @@ static int write_file(const char *path, const u8 *data, size_t n) {
 _Static_assert(((sizeof(struct SaveData) + 0xFFF) & ~0xFFF) <= PORT_SAVE_MODMAP_OFS, "SaveData reaches the slot map");
 #endif
 
+// The save inside a file of n bytes: where it starts (*at) and its size, 0: none. Some emulators write a bigger file:
+// 128 KB with the save first, or 136 KB with the EEPROM after the 128 KB of a Flash.
+size_t port_save_find(const uint8_t *file, size_t n, size_t *at) {
+    static const size_t kAt[] = {0, 0x20000};
+    size_t i;
+    for (i = 0; i < 2; i++) // the EEPROM's 8 KB: "MEDAROT2" in the chip's order
+        if (n >= kAt[i] + EEPROM_SIZE && !memcmp(file + kAt[i], "2TORADEM", 8)) {
+            *at = kAt[i];
+            return EEPROM_SIZE;
+        }
+    *at = 0;
+    if (n < 0x10000 || memcmp(file, "MEDAROT2", 8))
+        return 0;
+    return n == 0x10000 + PORT_SAVE_MEDALS_SIZE ? n : 0x10000; // the big save (a slot of this port: with its Medals)
+}
+
+static u8 sOld8k[EEPROM_SIZE]; // the 8 KB save read_save_file converted last
+
 // A save file as this build keeps it (SAVE_FILE_SIZE bytes, 0xFF past its end): 0 no file. EXP_BIG_SAVE: an 8 KB
 // file is converted (*was_8k = 1; out stays all 0xFF if it is not a save of this build's game bots).
 static int read_save_file(const char *path, u8 *out, int *was_8k) {
-    static u8 raw[SAVE_FILE_SIZE];
-    size_t n;
+    static u8 raw[0x24000];
+    size_t n, at = 0;
     FILE *f = fopen(path, "rb");
     *was_8k = 0;
     memset(out, 0xFF, SAVE_FILE_SIZE);
@@ -71,13 +89,14 @@ static int read_save_file(const char *path, u8 *out, int *was_8k) {
     n = fread(raw, 1, sizeof(raw), f);
     fclose(f);
 #if EXP_BIG_SAVE
-    if (n == EEPROM_SIZE) {
+    if (n == EEPROM_SIZE || port_save_find(raw, n, &at) == EEPROM_SIZE) {
         *was_8k = 1;
-        port_save_convert_eeprom(raw, out);
+        memcpy(sOld8k, raw + at, EEPROM_SIZE);
+        port_save_convert_eeprom(sOld8k, out);
         return 1;
     }
 #endif
-    (void)n;
+    (void)n, (void)at;
     memcpy(out, raw, SAVE_FILE_SIZE);
     return 1;
 }
@@ -87,16 +106,10 @@ void port_save_open(const char *path) {
     strncpy(sPath, path, sizeof(sPath) - 1);
     if (read_save_file(sPath, sEeprom, &was_8k) && was_8k) {
         // the old 8 KB save stays next to the new one (<save>.8k), then the slot file becomes the 64 KB image
-        static u8 old[EEPROM_SIZE];
         char bak[1100];
-        FILE *f = fopen(sPath, "rb");
-        if (f) {
-            size_t n = fread(old, 1, sizeof(old), f);
-            fclose(f);
-            snprintf(bak, sizeof(bak), "%s.8k", sPath);
-            if (n == sizeof(old) && write_file(bak, old, sizeof(old)))
-                write_file(sPath, sEeprom, sizeof(sEeprom));
-        }
+        snprintf(bak, sizeof(bak), "%s.8k", sPath);
+        if (write_file(bak, sOld8k, sizeof(sOld8k)))
+            write_file(sPath, sEeprom, sizeof(sEeprom));
     }
     port_mods_apply(); // this save's slot map -> the mods' bots in their slots (it can turn a mod on or off for it)
     port_mod_maps_apply(sRuleset); // then the areas of the save's ruleset (a mod's maps, else the image's)

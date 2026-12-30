@@ -87,19 +87,29 @@ static uint16_t blend(uint16_t s, uint16_t c, uint32_t a) {
            ((((s & 0x7C00) * inv + a * (c & 0x7C00)) >> 5) & 0x7C00);
 }
 
-uint16_t port_mods_obj_colour(const uint16_t *pal, int bank, int idx) {
-    const uint16_t *live = (const uint16_t *)OBJ_PLTT + bank * 16, *src = gPaletteBackup + bank * 16;
-    int h, j;
+int port_mods_blend_from(int bank, const uint16_t *src, uint16_t *out) {
+    const uint16_t *live = (const uint16_t *)OBJ_PLTT + bank * 16;
+    int h, j, all = src == gPaletteBackup + bank * 16;
     for (h = 0; h < 2; h++) {
         uint16_t c = sBlend[h][bank].colour;
         uint32_t a = sBlend[h][bank].amount;
         if (!a)
             continue;
         for (j = 1; j < 16; j++)
-            if ((live[j] & 0x7FFF) != blend(src[j], c, a))
+            if ((all || src[j]) && (live[j] & 0x7FFF) != blend(src[j], c, a))
                 break;
         if (j == 16)
-            return blend(pal[idx], c, a);
+            return *out = blend(*out, c, a), 1;
     }
-    return pal[idx];
+    return 0;
+}
+
+int port_mods_blend_colour(int bank, uint16_t *out) {
+    return port_mods_blend_from(bank, gPaletteBackup + bank * 16, out);
+}
+
+uint16_t port_mods_obj_colour(const uint16_t *pal, int bank, int idx) {
+    uint16_t c = pal[idx];
+    port_mods_blend_colour(bank, &c);
+    return c;
 }

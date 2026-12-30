@@ -161,10 +161,16 @@ static void give_start_items(const struct PortModStart *st) {
         }
         port_medalia_equip((u32)slot, (u32)s, (u32)n);
     }
-    for (i = 0; i < st->nparts; i++)
+    for (i = 0; i < st->nparts; i++) {
+        int bot = st->part_mod_bot[i][0] ? port_mods_slot_of(st->part_mod_bot[i]) : st->part_bot[i];
+        if (bot < 0) {
+            fprintf(stderr, "port: start parts[%d]: the mod's bot %s has no slot: left out\n", i, st->part_mod_bot[i]);
+            continue;
+        }
         for (k = 0; k < 4; k++)
             if (st->part_kind[i] < 0 || st->part_kind[i] == k)
-                medapart_add_quantity((medapart_id_t)st->part_bot[i], (u8)k, 1);
+                medapart_add_quantity((medapart_id_t)bot, (u8)k, 1);
+    }
     if (!st->nteam && !st->nmedals && !st->nparts)
         return;
     fprintf(stderr, "port: start team");

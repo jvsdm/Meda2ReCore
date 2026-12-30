@@ -1347,7 +1347,7 @@ struct SpriteNodeOam {
     s16 offsetX; // 8.8 offset from the joint, stepped by interpolate_entity_positions
     s16 offsetY;
     u16 rotation; // node rotation (wraps at 0x10000)
-    u16 unusedE;
+    u16 unusedE;  // PORTABLE: the part loaded there, id + 1 (port_mods_pivot), or a mod bot's piece (port_rig_load, bit 15)
 };
 
 // A list of OAM entry lists (batch_copy_oam_entries).

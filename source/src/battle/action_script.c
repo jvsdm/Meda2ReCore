@@ -60,6 +60,20 @@ static u32 scene_skip_op(void) {
     gBattleWork.runNextStep = 1;
     return 1;
 }
+
+// guard_sprite_copy keeps the guarding Medabot's place in the sprites 0x21-0x24 until script_op_guard_restore. The
+// close-up saves all the sprites and brings them back; without it the field's damage number and break ring take those
+// four (the guard went to 0,0 and could not be aimed at): they wait where the close-up would have saved them.
+static void scene_keep_guard(u32 back) {
+    u8 *kept = (u8 *)SPRITE_ENTRIES_BACKUP_ADDR;
+
+    if (gBattleWork.guardBot == 0)
+        return;
+    if (back)
+        copy_bytes(kept, gGuardSpriteEntryBytes, 0x100);
+    else
+        copy_bytes(gGuardSpriteEntryBytes, kept, 0x100);
+}
 #endif
 
 // Runs the acting Medabot's action script (gActionScripts[gBattleWork.actorSkill]): commands < 0x80 go to
@@ -397,8 +411,10 @@ void script_op_closeup_enter(void) {
 #if EXP_OPTION_SCENE
     if (gBattleWork.step == 0)
         SCENE_SKIPPED = closeup_can_skip();
-    if (scene_skip_op())
+    if (scene_skip_op()) {
+        scene_keep_guard(0);
         return;
+    }
 #endif
     gGameWork.inCloseup = 1;
     closeup_enter_run();
@@ -514,6 +530,7 @@ void script_op_status_attack(void) {
 void script_op_closeup_exit(void) {
 #if EXP_OPTION_SCENE
     if (scene_skip_op()) {
+        scene_keep_guard(1);
         SCENE_SKIPPED = 0;
         return;
     }

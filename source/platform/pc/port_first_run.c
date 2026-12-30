@@ -66,16 +66,17 @@ static void do_rom(const char *path) {
     SDL_free(buf);
 }
 
-// A save of Medabots Expanded (the EEPROM's 8 KB, or the 64 KB big save) into the first free slot: the slot list
-// shows it and opening it converts it (port_save.c).
+// A save of Medabots Expanded (the EEPROM's 8 KB, or the 64 KB big save, without what the emulator put around it) into
+// the first free slot: the slot list shows it and opening it converts it (port_save.c).
 static void do_save(const char *path) {
-    size_t len = 0;
-    void *buf = SDL_LoadFile(path, &len);
+    size_t port_save_find(const uint8_t *file, size_t n, size_t *at); // port_save.c
+    size_t len = 0, at = 0;
+    uint8_t *buf = SDL_LoadFile(path, &len);
     char dir[1100], slot[1200];
     struct stat st;
     int k;
     S.note_bad = 1;
-    if (!buf || (len != 0x2000 && len != 0x10000)) {
+    if (!buf || !(len = port_save_find(buf, len, &at))) {
         snprintf(S.note, sizeof(S.note), "%s", str("pfr_save_bad"));
         SDL_free(buf);
         return;
@@ -91,7 +92,7 @@ static void do_save(const char *path) {
         snprintf(S.note, sizeof(S.note), "%s", str("pfr_save_full"));
     } else {
         FILE *f = fopen(slot, "wb");
-        if (f && fwrite(buf, 1, len, f) == len) {
+        if (f && fwrite(buf + at, 1, len, f) == len) {
             const char *t = str("pfr_save_ok"), *hash = strchr(t, '#');
             if (hash)
                 snprintf(S.note, sizeof(S.note), "%.*s%d%s", (int)(hash - t), t, k + 1, hash + 1);
@@ -140,7 +141,7 @@ static int pick(int save, char *out, size_t n) {
     out[0] = 0;
     MultiByteToWideChar(CP_UTF8, 0, str(save ? "pfr_save" : "pfr_pick"), -1, title, 128);
     ofn.lStructSize = sizeof(ofn);
-    ofn.lpstrFilter = save ? L"Medabots (*.sav)\0*.sav\0*.*\0*.*\0" : L"Game Boy Advance (*.gba)\0*.gba\0*.*\0*.*\0";
+    ofn.lpstrFilter = save ? L"Medabots (*.sav, *.srm)\0*.sav;*.srm\0*.*\0*.*\0" : L"Game Boy Advance (*.gba)\0*.gba\0*.*\0*.*\0";
     ofn.lpstrFile = path;
     ofn.nMaxFile = 1024;
     ofn.lpstrTitle = title;
@@ -176,7 +177,7 @@ static void activate(void) {
 }
 
 static void dropped(const char *path) {
-    if (S.state == DONE && ends_with(path, ".sav"))
+    if (S.state == DONE && (ends_with(path, ".sav") || ends_with(path, ".srm")))
         do_save(path);
     else if (S.state == DONE)
         do_pack(path);

@@ -440,6 +440,27 @@ void vehicle_menu_show_blocked_message(void) {
 
 static void vehicle_menu_unused_nop(void) {}
 
+#if EXP_LOCKET_FIX
+#define LOCKET_RALLY_PHASE 9 // after the last chapter (map script opcode 0x6B)
+
+// Whether a quest that blocks the Silver Locket (useBlockFlags bit 4) is running. In the Partsun Rally (phase 9) every
+// quest's last script frees it, and that script is only present while the quest runs: with none present the block was
+// left behind (script 263, the dog's quest finished from the west side of the woods, does not free it).
+static u32 locket_quest_running(void) {
+    static const u16 kScripts[] = {56,   255,  1016, 1026, 1299, 1429, 1482, 1525, 1969, // free the Locket
+                                   996,  1024,  // 969 .. 1026: all the parts found
+                                   1985};       // 1978 .. 1969: the ninja house's tour
+    u32 i;
+
+    if (gFieldWork.story_phase != LOCKET_RALLY_PHASE || gFieldWork.follower_active)
+        return 1; // the earlier chapters block it for the story; a follower blocks every vehicle
+    for (i = 0; i < sizeof(kScripts) / sizeof(kScripts[0]); i++)
+        if (!event_flag_get(kScripts[i]))
+            return 1;
+    return 0;
+}
+#endif
+
 // Whether vehicle can be used now (enum VehicleUse): the item, the full Medabot on the team, the area, the
 // map-script block flags, the current player_form; checked in that order.
 static u32 vehicle_check_usable(s32 vehicle) {
@@ -479,6 +500,10 @@ static u32 vehicle_check_usable(s32 vehicle) {
         if (!flag)
             break;
         flag = gFieldWork.useBlockFlags & 0x10;
+#if EXP_LOCKET_FIX
+        if (flag && !locket_quest_running())
+            flag = 0;
+#endif
         result = VEHICLE_BLOCKED;
         if (flag)
             break;

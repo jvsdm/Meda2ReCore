@@ -13,6 +13,7 @@
 #include "port_game.h"
 #include "port_mods.h"
 #include "port_png.h"
+#include "third_party/cJSON.h"
 
 static const char *const kParts[4] = {"head", "right_arm", "left_arm", "legs"};
 
@@ -199,5 +200,52 @@ int port_mod_art_read(const char *mod_dir, struct PortModBot *b, char *err, int 
         b->art_count++;
     }
     closedir(d);
+    return 0;
+}
+
+// "pivots": {"<part>_<n>": [right, down]}: the piece turns around a point that far (px) from its base's pivot. The
+// sprite engine moves the joint with it and holds the pieces after it, so the standing Medabot does not change.
+int port_mod_pivots_read(const cJSON *v, struct PortModBot *b, char *err, int errlen) {
+    const cJSON *e;
+    if (!cJSON_IsObject(v)) {
+        snprintf(err, errlen, "pivots must be {\"<part>_<n>\": [right, down]}");
+        return -1;
+    }
+    cJSON_ArrayForEach(e, v) {
+        const struct SpriteTileRef *list;
+        int k, i, n = 0, count, at[2];
+        char *end = NULL;
+        for (k = 0; k < 4; k++) {
+            int pl = (int)strlen(kParts[k]);
+            if (!strncmp(e->string, kParts[k], pl) && e->string[pl] == '_' && e->string[pl + 1] >= '0' &&
+                e->string[pl + 1] <= '9') {
+                n = (int)strtol(e->string + pl + 1, &end, 10);
+                if (!*end)
+                    break;
+            }
+        }
+        if (k == 4) {
+            snprintf(err, errlen, "pivots.%.40s: the name is <part>_<n> (head, right_arm, left_arm, legs)", e->string);
+            return -1;
+        }
+        list = part_list(k, b->base);
+        for (count = 0; list[count].node; count++)
+            ;
+        if (n >= count) {
+            snprintf(err, errlen, "pivots.%s: the base's %s has %d piece%s (0-%d)", e->string, kParts[k], count,
+                     count == 1 ? "" : "s", count - 1);
+            return -1;
+        }
+        for (i = 0; i < 2; i++) {
+            const cJSON *c = cJSON_IsArray(e) && cJSON_GetArraySize(e) == 2 ? cJSON_GetArrayItem(e, i) : NULL;
+            if (!cJSON_IsNumber(c) || c->valuedouble < -32 || c->valuedouble > 32 || c->valuedouble != c->valueint) {
+                snprintf(err, errlen, "pivots.%s must be [right, down], whole pixels from -32 to 32", e->string);
+                return -1;
+            }
+            at[i] = c->valueint;
+        }
+        b->pivot[list[n].node][0] = (int8_t)at[0];
+        b->pivot[list[n].node][1] = (int8_t)at[1];
+    }
     return 0;
 }
