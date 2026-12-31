@@ -17,6 +17,11 @@ away.
 
 ## Quick start
 
+**The easy way:** open the [setup page](https://jvsdm.github.io/Meda2ReCore/), give it your ROM and download the game
+ready to play. It runs in your browser and your ROM stays on your device.
+
+**By hand:**
+
 1. Download `meda2recore-<version>-win64.zip` (Windows, 64-bit) or `meda2recore-<version>-linux64.tar.gz` (Linux,
    64-bit PC) from the [latest release](https://github.com/jvsdm/meda2recore/releases/latest) and unpack it anywhere.
 2. Run `meda2recore.exe` (on Linux, `./meda2recore`).

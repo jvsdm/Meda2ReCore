@@ -22,6 +22,8 @@ int port_import_rom(const uint8_t *rom, size_t len, char *version, size_t vn, co
 const char *port_import_cache(void); // the cache's path
 void port_dirs_init(void);           // the data folder (before options.ini is read)
 
+void port_setup_folder(void);        // setup/ next to the program, from the setup page (after options.ini is read)
+
 // The screen: returns 1 once the image is in the cache (out: its path), 0 if the player quit.
 // script: --first-run-script FILE (tests), one action a frame: "lang CODE", "drop FILE", "save FILE", "shot FILE",
 // "play", "quit".

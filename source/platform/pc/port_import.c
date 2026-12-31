@@ -299,9 +299,10 @@ void port_dirs_init(void) {
 }
 
 // Fills out with the path of the game image to load. rom_arg: --rom, or NULL.
-// Order: --rom (the image itself, or a ROM to import); the cache; the dev image next to the exe; the first-run screen.
+// Order: --rom (the image itself, or a ROM to import); the cache; the setup page's (setup/game.bin); the dev image next
+// to the exe; the first-run screen.
 int port_import(const char *rom_arg, char *out, size_t n) {
-    char main_path[1100], dev[1100];
+    char main_path[1100], dev[1100], setup[1100];
     size_t len;
     uint8_t *buf;
     struct Bps mh;
@@ -324,13 +325,15 @@ int port_import(const char *rom_arg, char *out, size_t n) {
 
     // the cache, or a file that already is this build's image
     {
-        const char *tries[3];
+        const char *tries[4];
         int k;
         path_join(dev, sizeof(dev), sExeDir, "medabots_rokusho.gba");
+        path_join(setup, sizeof(setup), sExeDir, "setup/game.bin");
         tries[0] = rom_arg;
         tries[1] = sCache;
-        tries[2] = dev;
-        for (k = 0; k < 3; k++) {
+        tries[2] = setup;
+        tries[3] = dev;
+        for (k = 0; k < 4; k++) {
             if (!tries[k] || !(buf = read_file(tries[k], &len)))
                 continue;
             if (crc32_of(buf, len) == mh.dst_crc) {

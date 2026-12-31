@@ -19,6 +19,9 @@ Como começar
 4. Opcional: as suas ROMs de Shingata Medarot e de Medarot Navi (Japão, Kabuto ou Kuwagata) acrescentam os
    Medabots e as Regras delas. Escolha na mesma tela, ou depois em OPÇÕES, aba MODS.
 
+Se você montou esta cópia na página de instalação, a pasta setup/ já traz o seu jogo pronto: os passos 2 e 3 estão
+feitos, é só abrir. Essa cópia é só sua: não compartilhe.
+
 Os saves, as opções e o jogo preparado ficam em %APPDATA%\Meda2 ReCore (no Linux, ~/.local/share/Meda2 ReCore).
 Para deixar tudo ao lado do programa (num pendrive, por exemplo), crie um arquivo vazio chamado portable.txt ao lado dele.
 

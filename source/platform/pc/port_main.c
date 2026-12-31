@@ -633,7 +633,7 @@ void VBlankIntrWait(void) {
 
 // The release's version, kept as one string in the exe: Meda2Studio reads it there (without starting the game) and
 // warns when the two are not from the same release. --version prints it.
-#define PORT_VERSION "1.1-beta-4"
+#define PORT_VERSION "1.1-beta-2"
 const char gPortVersion[] = "MEDA2RECORE_VERSION=" PORT_VERSION;
 
 static void exe_dir_path(char *out, size_t n, const char *name) {
@@ -835,6 +835,7 @@ static int run(int argc, char **argv) {
     gPortStartScale = scale;
     port_dirs_init();
     port_options_load(); // options.ini in the data folder (not for --hidden runs)
+    port_setup_folder(); // what the setup page left next to the program: the language and a save, once
     if (!port_import(rom_arg, rom, sizeof(rom)))
         return 1;
     if (save_arg)

@@ -324,6 +324,14 @@ game then reads) and mouse. Its texts are `pfr_*` (OPT_TEXT and the three ui_tex
 (tests: one action a frame, `lang CODE`, `drop FILE`, `save FILE`, `shot FILE`, `play`, `quit`). `--rom FILE` still
 imports with no screen.
 
+The setup page (`web/setup`, English and Portuguese) does the first run in the browser: the player's ROM through the
+package's own patches (`bps.js`), the language and a save go in a folder `setup/` inside a copy of the release package
+(`archive.js`: a zip gets entries added, a tar.gz is written again), and nothing is uploaded. The game reads
+`setup/game.bin` in place after its cache (`port_import.c`) and takes `language.txt` and `save.sav` once
+(`port_setup_folder`: they become `.done`; a save that finds every slot taken waits). **`tools/native/build_site.py`**
+`--packages DIR --version V --out DIR` makes the site from `package.py`'s folder and refuses a game that does not know
+`setup/`. Tests: `test_setup_folder.py`, `test_setup_page.py`.
+
 ## Run
 
 `build_native/medabots.exe` (dev: it loads `medabots_rokusho.gba` next to it) — keys: arrows, Z = A, X = B, Enter = START, Backspace = SELECT, A = L, S = R,

@@ -17,9 +17,14 @@ away.
 
 ## Quick start
 
+**The easy way:** open the [setup page](https://jvsdm.github.io/Meda2ReCore/), give it your ROM and download the game
+ready to play. It runs in your browser and your ROM stays on your device.
+
+**By hand:**
+
 1. Download the game from the [releases](https://github.com/jvsdm/Meda2ReCore/releases) and unpack it anywhere:
    `meda2recore-<version>-win64.zip` for Windows, `meda2recore-<version>-linux64.tar.gz` for Linux (64-bit PC). Both
-   start with 1.1-beta-4; 1.0 is Windows only (`win32.zip`).
+   start with 1.1-beta-2; 1.0 is Windows only (`win32.zip`).
 2. Run `meda2recore.exe` (on Linux, `./meda2recore`).
 3. Choose your language and your ROM, or drop the `.gba` file onto the window.
 4. Optional: give your Shingata Medarot and Medarot Navi ROMs to add their Medabots.

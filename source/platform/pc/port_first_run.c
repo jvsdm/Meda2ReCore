@@ -20,9 +20,11 @@ const char *gPortFirstRunScript;
 const char *port_opt_str(const char *key);
 int port_ui_lang(void);
 void port_ui_set_lang(int k);
+int port_ui_lang_find(const char *code);
 const char *port_ui_lang_name(int k);
 extern const int gPortUiLangCount;
 const char *port_data_dir(void);
+const char *port_exe_dir(void);
 
 enum { ASK, DONE };
 enum { B_LANG, B_ROM, B_QUIT, B_SAVE = 0, B_SHINGATA, B_NAVI, B_PLAY };
@@ -64,19 +66,21 @@ static void do_rom(const char *path) {
 }
 
 // A save of Medabots Expanded (the EEPROM's 8 KB, or the 64 KB big save, without what the emulator put around it) into
-// the first free slot: the slot list shows it and opening it converts it (port_save.c).
-static void do_save(const char *path) {
+// the first free slot: the slot list shows it and opening it converts it (port_save.c). Returns the slot (1 on), or
+// one of these.
+enum { SAVE_BAD = 0, SAVE_FULL = -1, SAVE_UNWRITTEN = -2 };
+
+static int save_to_slot(const char *path) {
     size_t port_save_find(const uint8_t *file, size_t n, size_t *at); // port_save.c
     size_t len = 0, at = 0;
     uint8_t *buf = SDL_LoadFile(path, &len);
     char dir[1100], slot[1200];
     struct stat st;
-    int k;
-    S.note_bad = 1;
+    FILE *f;
+    int k, ok;
     if (!buf || !(len = port_save_find(buf, len, &at))) {
-        snprintf(S.note, sizeof(S.note), "%s", str("pfr_save_bad"));
         SDL_free(buf);
-        return;
+        return SAVE_BAD;
     }
     snprintf(dir, sizeof(dir), "%ssaves", port_data_dir());
     port_os_mkdir(dir);
@@ -86,22 +90,69 @@ static void do_save(const char *path) {
             break;
     }
     if (k == PORT_SLOTS) {
-        snprintf(S.note, sizeof(S.note), "%s", str("pfr_save_full"));
-    } else {
-        FILE *f = fopen(slot, "wb");
-        if (f && fwrite(buf + at, 1, len, f) == len) {
-            const char *t = str("pfr_save_ok"), *hash = strchr(t, '#');
-            if (hash)
-                snprintf(S.note, sizeof(S.note), "%.*s%d%s", (int)(hash - t), t, k + 1, hash + 1);
-            else
-                snprintf(S.note, sizeof(S.note), "%s", t);
-            S.note_bad = 0;
-        } else
-            snprintf(S.note, sizeof(S.note), "%s", str("pfr_err_write"));
-        if (f)
-            fclose(f);
+        SDL_free(buf);
+        return SAVE_FULL;
     }
+    f = fopen(slot, "wb");
+    ok = f && fwrite(buf + at, 1, len, f) == len;
+    if (f)
+        ok = !fclose(f) && ok;
+    if (f && !ok)
+        remove(slot); // half a save would take the slot
     SDL_free(buf);
+    return ok ? k + 1 : SAVE_UNWRITTEN;
+}
+
+static void do_save(const char *path) {
+    int slot = save_to_slot(path);
+    S.note_bad = slot <= 0;
+    if (slot > 0) {
+        const char *t = str("pfr_save_ok"), *hash = strchr(t, '#');
+        if (hash)
+            snprintf(S.note, sizeof(S.note), "%.*s%d%s", (int)(hash - t), t, slot, hash + 1);
+        else
+            snprintf(S.note, sizeof(S.note), "%s", t);
+    } else
+        snprintf(S.note, sizeof(S.note), "%s",
+                 str(slot == SAVE_BAD ? "pfr_save_bad" : slot == SAVE_FULL ? "pfr_save_full" : "pfr_err_write"));
+}
+
+// ---------------------------------------------------------------- setup/
+
+// setup/NAME.EXT becomes setup/NAME.done: its turn is over. 0: there is none, or the folder cannot be written (then
+// it is left alone, or it would come in again at every start).
+static int setup_take(const char *name, const char *ext, char *done, size_t n) {
+    char path[1200];
+    snprintf(path, sizeof(path), "%ssetup/%s.%s", port_exe_dir(), name, ext);
+    snprintf(done, n, "%ssetup/%s.done", port_exe_dir(), name);
+    return port_os_replace(path, done);
+}
+
+// A package made by the setup page (web/setup) brings a folder setup/ next to the program: game.bin, the game image
+// made from the player's ROM (port_import.c reads it there), language.txt, a language code, and save.sav, a save of
+// Medabots Expanded. The last two are taken once, on the first start; a save that finds every slot taken waits.
+void port_setup_folder(void) {
+    char path[1200], done[1200], code[32] = "";
+    struct stat st;
+    FILE *f;
+    if (setup_take("language", "txt", done, sizeof(done)) && (f = fopen(done, "r")) != NULL) {
+        int k;
+        if (fgets(code, sizeof(code), f))
+            code[strcspn(code, "\r\n ")] = 0;
+        fclose(f);
+        if ((k = port_ui_lang_find(code)) >= 0) {
+            port_ui_set_lang(k);
+            port_options_save();
+        }
+        fprintf(stderr, "port: setup: language %s%s\n", code, k < 0 ? " (unknown)" : "");
+    }
+    snprintf(path, sizeof(path), "%ssetup/save.sav", port_exe_dir());
+    if (!stat(path, &st)) {
+        int slot = setup_take("save", "sav", done, sizeof(done)) ? save_to_slot(done) : SAVE_UNWRITTEN;
+        if (slot == SAVE_FULL || slot == SAVE_UNWRITTEN)
+            port_os_replace(done, path); // the next start tries again
+        fprintf(stderr, "port: setup: save %s %d\n", slot > 0 ? "in slot" : "not brought in:", slot);
+    }
 }
 
 // A ROM of another game (Shingata Medarot, Medarot Navi): its pack (port_packs.c), in from the game's start.

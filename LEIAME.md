@@ -13,9 +13,14 @@ conferida uma vez, na primeira execução, e o jogo é preparado a partir dela. 
 
 ## Como começar
 
+**O jeito fácil:** abra a [página de instalação](https://jvsdm.github.io/Meda2ReCore/), escolha a sua ROM e baixe o jogo
+pronto para jogar. Tudo acontece no seu navegador e a ROM não sai do seu aparelho.
+
+**Na mão:**
+
 1. Baixe o jogo nos [releases](https://github.com/jvsdm/Meda2ReCore/releases) e descompacte em qualquer lugar:
    `meda2recore-<versão>-win64.zip` para Windows, `meda2recore-<versão>-linux64.tar.gz` para Linux (PC de 64 bits). Os
-   dois existem a partir do 1.1-beta-4; o 1.0 é só para Windows (`win32.zip`).
+   dois existem a partir do 1.1-beta-2; o 1.0 é só para Windows (`win32.zip`).
 2. Abra o `meda2recore.exe` (no Linux, `./meda2recore`).
 3. Escolha o idioma e a sua ROM, ou arraste o arquivo `.gba` para a janela.
 4. Opcional: as suas ROMs de Shingata Medarot e Medarot Navi acrescentam os Medabots delas.

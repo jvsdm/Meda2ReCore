@@ -7,6 +7,16 @@
 - Optional: your own ROM of **Shingata Medarot** and of **Medarot Navi** (Japan, Kabuto or Kuwagata). They add
   their Medabots to the game. See [The packs](#the-packs-shingata-and-navi).
 
+## The quick way: the setup page
+
+[The setup page](https://jvsdm.github.io/Meda2ReCore/) makes your copy ready to play, in the browser: choose your
+computer, the language, your Medabots ROM and, if you have one, a save of Medabots Expanded. Your ROM stays on your
+device. Unzip what you download, run the game, and it starts straight away. That copy has your game inside: do not
+share it.
+
+To set the game up by hand instead, take the package from the
+[releases](https://github.com/jvsdm/Meda2ReCore/releases) and follow the first run below.
+
 ## First run
 
 1. Unzip the folder anywhere and run `meda2recore.exe` (on Linux, unpack the `.tar.gz` and run `./meda2recore`).

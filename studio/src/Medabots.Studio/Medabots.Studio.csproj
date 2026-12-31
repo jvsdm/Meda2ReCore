@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>Meda2Studio</AssemblyName>
     <!-- the Meda2 ReCore release this Studio belongs to (port_main.c PORT_VERSION): NativeBuild checks they match -->
-    <Version>1.1-beta-4</Version>
+    <Version>1.1-beta-2</Version>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>

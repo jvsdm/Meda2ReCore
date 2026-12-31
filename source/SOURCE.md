@@ -27,7 +27,7 @@ copy:
 
 You can build the exe yourself from this source and play it with your own ROM, as you would the release.
 
-The game is a 64-bit program (since 1.1-beta-4; before, 32-bit). Its data keeps the GBA's 4-byte pointers, which only
+The game is a 64-bit program (since 1.1-beta-2; before, 32-bit). Its data keeps the GBA's 4-byte pointers, which only
 Clang can do (`include/ptr32.h` and `tools/native/ptr32_ir.py` say how), so GCC does not build it.
 
 ### 1. What you need
@@ -38,7 +38,7 @@ On Windows:
 - [SDL2](https://github.com/libsdl-org/SDL/releases) **2.32** development package for MinGW (`SDL2-devel-2.32.x-mingw.zip`)
 - Python 3
 - the **source build kit** of this source: `meda2recore-source-kit-<version>.zip`, attached to the release of
-  that version on the [releases](https://github.com/jvsdm/Meda2ReCore/releases) page (this source: 1.1-beta-4)
+  that version on the [releases](https://github.com/jvsdm/Meda2ReCore/releases) page (this source: 1.1-beta-2)
 
 Tell the build where the tools are, if they are not in `D:/build-tools`:
 
