@@ -563,7 +563,19 @@ static void sound_mix_run_request(struct SoundMixChannel *ch) {
 
 static void sound_mix_update_hook(struct SoundMixChannel *ch) {}
 
+#ifdef PORTABLE
+// The original's nested functions (a GCC extension) as plain ones: the PC build uses Clang.
+static void sound_mix_tick_channel(u32 i) {
+    struct SoundMixChannel *ch = &gSoundWork->fifoA + i;
+
+    if (ch->sample && !(ch->flags & 1))
+        ch->pendingFrames++;
+    sound_mix_run_request(ch);
+}
+#endif
+
 void sound_mix_tick(void) {
+#ifndef PORTABLE
     void sound_mix_tick_channel(u32 i) {
         struct SoundMixChannel *ch = &gSoundWork->fifoA + i;
 
@@ -571,6 +583,7 @@ void sound_mix_tick(void) {
             ch->pendingFrames++;
         sound_mix_run_request(ch);
     }
+#endif
 
     sound_mix_tick_channel(0);
     sound_mix_tick_channel(1);
@@ -675,7 +688,7 @@ void sound_track_record_echo(struct SoundTrack *track) {
 // Pause (nonzero) or resume the sound: sets bit 1 of the flags at 0x72C (see sound_is_paused),
 // silences the PSG channels and stops the sound effect tracks; resuming re-triggers the music tracks.
 static void sound_set_paused_nolock(u32 pause) {
-    struct SoundWork **pw = &gSoundWork;
+    struct SoundWork *PTR32 *pw = &gSoundWork;
 
     if (pause) {
         (*pw)->flags |= 2;
@@ -920,7 +933,7 @@ void sound_track_stop(struct SoundTrack *track) {
 
 // Inserts the track into the circular list of active tracks (gSoundWork->activeTracks) as its new head.
 static void sound_track_link(struct SoundTrack *track) {
-    struct SoundTrack **head;
+    struct SoundTrack *PTR32 *head;
 
     if (track->next == NULL && track->prev == NULL) {
         head = &gSoundWork->activeTracks;
@@ -940,7 +953,7 @@ static void sound_track_link(struct SoundTrack *track) {
 }
 
 static void sound_track_unlink(struct SoundTrack *track) {
-    struct SoundTrack **head;
+    struct SoundTrack *PTR32 *head;
 
     if (track->next != NULL || track->prev != NULL) {
         head = &gSoundWork->activeTracks;
@@ -972,7 +985,7 @@ void sound_init_tracks(void) {
         track->next = zero;
         track->prev = zero;
         if (cfg->echoBuffer != 0xFF) {
-            register struct SoundWork **wp asm("r2") = &gSoundWork;
+            register struct SoundWork *PTR32 *wp asm("r2") = &gSoundWork;
             track->echoBuffer = (*wp)->echoBuffers[cfg->echoBuffer];
             sound_track_clear_echo(track);
         }
@@ -980,7 +993,7 @@ void sound_init_tracks(void) {
     }
 }
 
-void sound_set_song_table(struct SoundSongHeader **val) {
+void sound_set_song_table(struct SoundSongHeader *PTR32 *val) {
     gSoundWork->songs = val;
 }
 
@@ -994,7 +1007,7 @@ static void sound_start_song(u32 id, u32 pan) {
 #endif
     u32 i;
     u32 bit;
-    u8 **seq;
+    u8 *PTR32 *seq;
 
 #ifdef PORTABLE
     if (gPortSongLock >= 0) {
@@ -1030,7 +1043,7 @@ static void sound_start_song(u32 id, u32 pan) {
 
     i = 0;
     bit = 0x800;
-    seq = (u8 **)song;
+    seq = (u8 *PTR32 *)song;
 loop:
     if (song->trackMask & bit) {
         struct SoundTrack *track = &work->tracks[i];
@@ -1065,13 +1078,23 @@ static void play_song_panned(u32 id, u32 pan) {
     sound_unlock();
 }
 
+#ifdef PORTABLE
+static void sound_track_set_music_pan_to(struct SoundTrack *track, u32 val) {
+    track->panOverride = val;
+    track->dirty |= 0x40;
+}
+#define sound_track_set_music_pan(track) sound_track_set_music_pan_to(track, val)
+#endif
+
 static void sound_set_music_pan(u32 val) {
     struct SoundWork *work = gSoundWork;
 
+#ifndef PORTABLE
     void sound_track_set_music_pan(struct SoundTrack * track) {
         track->panOverride = val;
         track->dirty |= 0x40;
     }
+#endif
 
     sound_track_set_music_pan(&work->tracks[0]);
     sound_track_set_music_pan(&work->tracks[1]);
@@ -1090,7 +1113,7 @@ static void set_music_pan(u32 pan) {
 
 // guess: the playing song id (songId) while any music track is active, else -1.
 u32 sound_current_song(void) {
-    struct SoundWork **pw = &gSoundWork;
+    struct SoundWork *PTR32 *pw = &gSoundWork;
 #ifdef PORTABLE
     int port_music_playing(void);
     if (port_music_playing())
@@ -1103,7 +1126,7 @@ u32 sound_current_song(void) {
     return -1;
 }
 
-void sound_set_se_table(struct SoundSongHeader **val) {
+void sound_set_se_table(struct SoundSongHeader *PTR32 *val) {
     gSoundWork->soundEffects = val;
 }
 
@@ -1112,7 +1135,7 @@ static void sound_start_se(u32 id, u32 pan) {
     struct SoundSongHeader *song = work->soundEffects[id];
     u32 i;
     u32 bit;
-    u8 **seq;
+    u8 *PTR32 *seq;
 #ifdef PORTABLE
     extern int gPortSongLock;
     if (gPortSongLock >= 0)
@@ -1121,7 +1144,7 @@ static void sound_start_se(u32 id, u32 pan) {
 
     i = 0;
     bit = 0x800;
-    seq = (u8 **)song;
+    seq = (u8 *PTR32 *)song;
 loop:
     if (song->trackMask & bit) {
         struct SoundTrack *track = &work->tracks[i];
@@ -1152,15 +1175,27 @@ static void play_sound_effect_panned(u32 id, u32 pan) {
     sound_unlock();
 }
 
+#ifdef PORTABLE
+static void sound_track_set_se_pan_to(struct SoundTrack *track, u32 id, u32 val) {
+    if (track->soundId == id && track->seqPos) {
+        track->panOverride = val;
+        track->dirty |= 0x40;
+    }
+}
+#define sound_track_set_se_pan(track) sound_track_set_se_pan_to(track, id, val)
+#endif
+
 static void sound_set_se_pan(u32 id, u32 val) {
     struct SoundWork *work = gSoundWork;
 
+#ifndef PORTABLE
     void sound_track_set_se_pan(struct SoundTrack * track) {
         if (track->soundId == id && track->seqPos) {
             track->panOverride = val;
             track->dirty |= 0x40;
         }
     }
+#endif
 
     sound_track_set_se_pan(&work->tracks[4]);
     sound_track_set_se_pan(&work->tracks[5]);
@@ -1231,11 +1266,21 @@ static void sound_track_fade_locked(struct SoundTrack *track, u32 target, u32 fr
     sound_unlock();
 }
 
+#ifdef PORTABLE
+static void sound_fade_out_track_in(u32 idx, u32 frames) {
+    if (gSoundWork->tracks[idx].seqPos)
+        sound_track_fade_locked(&gSoundWork->tracks[idx], 0, frames);
+}
+#define sound_fade_out_track(idx) sound_fade_out_track_in(idx, frames)
+#endif
+
 static void sound_fade_out_music(u32 frames) {
+#ifndef PORTABLE
     void sound_fade_out_track(u32 idx) {
         if (gSoundWork->tracks[idx].seqPos)
             sound_track_fade_locked(&gSoundWork->tracks[idx], 0, frames);
     }
+#endif
 
     sound_fade_out_track(0);
     sound_fade_out_track(1);

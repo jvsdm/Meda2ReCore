@@ -230,7 +230,9 @@ void field_exit_message_show(void) {
 #ifdef PORTABLE
     const void *port_mod_exit_message(int area, int value); // platform/pc/port_mod_maps.c: a mod area's own message
     const void *msg = port_mod_exit_message(FIELD_AREA, exit);
-    if (message_step_run(0, 0, 0, msg ? msg : gRoomExitMessages[exit]))
+    if (!msg)
+        msg = gRoomExitMessages[exit]; // (no ?: with a stored pointer, include/ptr32.h: Clang mixes the widths)
+    if (message_step_run(0, 0, 0, msg))
 #else
     if (message_step_run(0, 0, 0, gRoomExitMessages[exit]))
 #endif
@@ -635,7 +637,7 @@ static void clear_vram_bg2_tiles(void) {
 
 // gAreaBgTilemaps indexed as a flat pointer array (three LZ77 tilemaps per area);
 // the index has to reach the load unfolded ((area * 3 + 1) << 2), hence the helper.
-static inline const void *area_gfx(const void *const *table, u32 i) {
+static inline const void *area_gfx(const void *PTR32 const *table, u32 i) {
     return table[i];
 }
 
@@ -646,7 +648,7 @@ int port_free_area(void); // platform/pc/port_mod_maps.c
 // Sets BG1-3 control, loads the area's tile map and its three BG layers (or blank tiles and a fill
 // when the area has no layer graphics), then centres the camera.
 void load_room_graphics(void) {
-    const void *const *tbl;
+    const void *PTR32 const *tbl;
     REG_BG1CNT = 0xC609;
     REG_BG2CNT = 0xEA0A;
     REG_BG3CNT = 0xEE0B;
@@ -659,7 +661,7 @@ void load_room_graphics(void) {
     memzero_bytes(FIELD_TILE_MAP, FIELD_TILE_MAP_SIZE);
     memcpy_u8(gAreaCollisionMaps[FIELD_AREA], FIELD_TILE_MAP,
               (gFieldWork.map_height >> 1) * (gFieldWork.map_width >> 1));
-    tbl = (const void *const *)gAreaBgTilemaps;
+    tbl = (const void *PTR32 const *)gAreaBgTilemaps;
     if (area_gfx(tbl, FIELD_AREA * 3) != NULL && gAreaBgTiles[FIELD_AREA] != NULL) {
         LZ77UnCompVram(gAreaBgTiles[FIELD_AREA], (void *)(BG_VRAM + 0x9000));
 #ifdef PORTABLE

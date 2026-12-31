@@ -285,6 +285,27 @@ static u32 ai_form_has_use(u32 rec) {
     return use;
 }
 
+#if EXP_MEDACHANGE_DRIVE
+// "medachange": "drive": a Drive of the form with a use now and Medaforce for it, chosen with its target; 0 none.
+static u32 ai_select_form_drive(u32 rec) {
+    u32 i, k, action = 0;
+
+    medachange_preview(rec, 1);
+    battle_ai_roll_part_order();
+    for (i = 0; i < 7 && action == 0; i++) {
+        k = i <= 3 ? gBattleWork.partIds[i] : i - 3; // the rolled order, then whatever is left
+        if (k >= 1 && k <= 3 && !battle_part_unusable(rec, k) && !part_skill_is_passive(rec, k - 1))
+            action = k;
+    }
+    if (action)
+        battle_bot_select_part(rec, action);
+    medachange_preview(rec, 0);
+    if (action)
+        gBattleBots[rec].medachangePending = MEDACHANGE_WITH_ACTION;
+    return action;
+}
+#endif
+
 // The AI takes the Medachange as the player does: Charge MF of the MF cross (robattle_command_commit), carried out at
 // its turn by action_phase_charge_check. Opponents only, held back as their Medaforce is early in the story, but for a
 // mod's bot with a Medachange of its own (the mod says who fights with it, and when); never in a link battle (the
@@ -297,6 +318,11 @@ static u32 ai_takes_medachange(u32 rec, u32 roll) {
     int port_mods_has_form(u32 legs_id); // platform/pc/port_mods_apply.c
     if (port_mods_has_form(gBattleBots[rec].parts[3].partId))
         locked = 0;
+#endif
+#if EXP_MEDACHANGE_DRIVE
+    if (medachange_drive_rule()) // one time in four: free, it would open every battle
+        return rec > 2 && !BOT_IN_FORM(rec) && !locked && bot_can_medachange(rec) &&
+               !(roll && (rng_next_byte() & 3)) && ai_select_form_drive(rec) != 0;
 #endif
     if (rec <= 2 || gGameWork.skipBotSetup == 1 || BOT_IN_FORM(rec) || locked ||
         !bot_can_medachange(rec) || (roll && !(rng_next_byte() & 1)) || !ai_form_has_use(rec))
@@ -316,13 +342,19 @@ static u32 battle_dispatch_action_by_type(u32 rec) {
     case 1:
     case 2:
     case 3:
+#if EXP_MEDACHANGE_DRIVE
+        // the game's rotations say "random" at their 8th action only: the roll goes at the parts' too
+        if (medachange_drive_rule() && ai_takes_medachange(rec, 1))
+            return 0;
+#endif
         if (battle_part_unusable(rec, type))
             return 1;
         battle_bot_select_part(rec, type);
         return 0;
     case 4:
 #if EXP_MEDACHANGE
-        if (ai_takes_medachange(rec, 0)) // the gauge is full: there is nothing left to charge
+        // the gauge is full: there is nothing left to charge
+        if (gBattleBots[rec].medaforceGauge == 0x50 && ai_takes_medachange(rec, 0))
             return 0;
 #endif
         battle_bot_select_part(rec, 0);
@@ -408,10 +440,17 @@ u32 bot_side_index(u32 rec, u32 opposite) {
     return 0;
 }
 
+#ifdef PORTABLE
+void port_form_forget(void); // platform/pc/port_form_anim.c
+#endif
+
 void battle_bot_select_part(u32 rec, u32 part) {
     gBattleBots[rec].chosenAction = part;
 #if EXP_MEDACHANGE
     gBattleBots[rec].medachangePending = 0; // an earlier choice that was never carried out
+#ifdef PORTABLE
+    port_form_forget(); // nor is a change from a battle that ended before its scene still to be seen
+#endif
 #endif
     if (part == 0)
         return;
@@ -491,6 +530,9 @@ static u32 battle_part_unusable(u32 rec, u32 part) {
 #if EXP_NAVI_EFFECTS
         !navi_part_is_passive(rec, part - 1) &&
 #endif
+#if EXP_MEDACHANGE_DRIVE
+        bot_drive_cost(rec, part) <= gBattleBots[rec].medaforceGauge &&
+#endif
         !ai_action_unusable(rec, part))
         return 0;
     return 1;
@@ -525,6 +567,10 @@ u32 bot_can_medachange(u32 rec) {
     for (k = 0; k < 4; k++)
         if (b->parts[k].partId != legs || b->parts[k].armor == 0)
             return 0;
+#if EXP_MEDACHANGE_DRIVE
+    if (medachange_drive_rule()) // free: the Drive has the cost. Force Bind seals the change as it does the Medaforces
+        return !gBattleWork.medaforceBlocked;
+#endif
 #if EXP_NAVI_EFFECTS
     if (b->medaforceGauge != 0x50)   // transformar gasta a barra de Medaforce cheia (pedido do usuario, 2026-11-23)
         return 0;
@@ -705,8 +751,11 @@ u32 bot_medachange_toggle(u32 rec) {
         gBattleBots[rec].medachangePoolMax = sum;
         gBattleBots[rec].medachangeTurns = MEDACHANGE_TURNS;
         gBattleBots[rec].medachangeFresh = 1;
+#if EXP_MEDACHANGE_DRIVE
+        if (!medachange_drive_rule())
+#endif
 #if EXP_NAVI_EFFECTS
-        gBattleBots[rec].medaforceGauge = 0;
+            gBattleBots[rec].medaforceGauge = 0;
 #endif
         bot_form_legs_set(rec, 1);
         bot_restore_leg_stats(rec);
@@ -716,6 +765,119 @@ u32 bot_medachange_toggle(u32 rec) {
     medachange_exit(rec);
     return 0;
 }
+
+#if EXP_MEDACHANGE_DRIVE
+// ---- "medachange": "drive" (docs/superpowers/specs/2026-12-29-medachange-drive-mf-design.md) ----
+int port_medachange_drive_rule(void); // platform/pc/port_medachange.c
+u32 port_drive_mf(u32 form, u32 legs_id, u32 k);
+
+// Never in a link battle: the choices that go by the cable have no room for the change
+u32 medachange_drive_rule(void) {
+    return gGameWork.skipBotSetup != 1 && port_medachange_drive_rule();
+}
+
+u32 bot_on_drives(u32 rec) {
+    return BOT_IN_FORM(rec) != (gBattleBots[rec].medachangePending == MEDACHANGE_PREVIEW);
+}
+
+u32 bot_form_drive_mf(u32 rec, u32 action) {
+    u32 legs = gBattleBots[rec].parts[3].partId;
+
+    if (action == 0 || action > 3 || !medachange_drive_rule() || bot_drive(rec, action - 1)[0] == 0xFF)
+        return 0;
+    return port_drive_mf(gNaviMedachange[legs], legs, action - 1);
+}
+
+u32 bot_drive_cost(u32 rec, u32 action) {
+    return bot_on_drives(rec) ? bot_form_drive_mf(rec, action) : 0;
+}
+
+static void other_targets_swap(u32 rec) {
+    struct BattleBot *b = &gBattleBots[rec];
+    u32 k;
+
+    for (k = 0; k < 3; k++) {
+        u8 bot = b->parts[k].aiTargetBot, part = b->parts[k].aiTargetPart;
+
+        b->parts[k].aiTargetBot = b->otherTargets[k * 2];
+        b->parts[k].aiTargetPart = b->otherTargets[k * 2 + 1];
+        b->otherTargets[k * 2] = bot;
+        b->otherTargets[k * 2 + 1] = part;
+    }
+}
+
+// Their targets are picked once per command (ai_pick_bot_targets forgets them): opening the menu again is no new roll.
+void medachange_preview(u32 rec, u32 on) {
+    struct BattleBot *b = &gBattleBots[rec];
+
+    b->medachangePending = on ? MEDACHANGE_PREVIEW : 0;
+    bot_drives_set(rec, bot_on_drives(rec));
+    if (on && !b->otherTargetsSet) {
+        u8 own[6];
+        u32 k;
+
+        for (k = 0; k < 3; k++) {
+            own[k * 2] = b->parts[k].aiTargetBot;
+            own[k * 2 + 1] = b->parts[k].aiTargetPart;
+        }
+        ai_pick_bot_targets(rec);
+        copy_bytes(own, b->otherTargets, sizeof(own));
+        b->otherTargetsSet = 1;
+    } else
+        other_targets_swap(rec);
+}
+
+u32 medachange_commit(u32 rec, u32 action) {
+    if (gBattleBots[rec].medachangePending != MEDACHANGE_PREVIEW)
+        return 0;
+    battle_bot_select_part(rec, action);
+    medachange_preview(rec, 0);
+    gBattleBots[rec].medachangePending = MEDACHANGE_WITH_ACTION;
+    return 1;
+}
+
+// Changing back shares the form's damage among the parts: 1 if part (0-2) would come back broken.
+static u32 part_comes_back_broken(u32 rec, u32 part) {
+    struct BattleBot saved = gBattleBots[rec];
+    u32 broken;
+
+    medachange_settle(rec);
+    broken = gBattleBots[rec].parts[part].armor == 0;
+    gBattleBots[rec] = saved;
+    return broken;
+}
+
+u32 medachange_refusal(u32 rec, u32 action) {
+    struct BattleBot *b = &gBattleBots[rec];
+
+    if (!medachange_drive_rule())
+        return 0;
+    if (b->medachangePending == MEDACHANGE_PREVIEW) {
+        if (action == 0) // Charge MF
+            return 1 + 1;
+        if (BOT_IN_FORM(rec) && part_comes_back_broken(rec, action - 1))
+            return 1 + 0;
+        if (part_blocked_by_effect(rec, action) || part_skill_is_passive(rec, action - 1))
+            return 1 + 1;
+        if (head_out_of_uses(rec, action))
+            return 1 + 2;
+    }
+    if (bot_drive_cost(rec, action) > b->medaforceGauge)
+        return 1 + 4;
+    return 0;
+}
+
+u32 medachange_action_type(u32 rec, u32 type) {
+    struct BattleBot *b = &gBattleBots[rec];
+    u32 k = b->chosenAction - 1;
+
+    if (b->medachangePending != MEDACHANGE_WITH_ACTION || k > 2)
+        return type;
+    if (BOT_IN_FORM(rec))
+        return gMedapartData[(b->parts[k].partId * 4 + k) * 16 + 2];
+    return bot_drive(rec, k)[0] != 0xFF ? bot_drive(rec, k)[1] : type;
+}
+#endif
 
 #endif // EXP_MEDACHANGE
 
@@ -767,7 +929,7 @@ static u32 navi_part_effect(u32 rec, u32 part) {
 u32 navi_part_is_passive(u32 rec, u32 part) {
     u32 e;
 
-    if (part > 2 || BOT_IN_FORM(rec))
+    if (part > 2 || bot_on_drives(rec))
         return 0;
     e = navi_part_effect(rec, part);
     return e == NAVI_FX_BOOSTER || e == NAVI_FX_SCOPE || e == NAVI_FX_DETECT || e == NAVI_FX_GRAVITY;
@@ -924,7 +1086,7 @@ void medachange_cross_icons(u32 rec, u32 mf) {
         CpuCopy16(src, UI_OBJ_TILE(0x14A), 64);
         CpuCopy16(src + 64, UI_OBJ_TILE(0x152), 64);
     } else {
-        src = gBattleBots[rec].medachangeTurns ? sMcIconNew : port_ui_cross_icons(sMcIconOld);
+        src = bot_on_drives(rec) ? sMcIconNew : port_ui_cross_icons(sMcIconOld);
         CpuCopy16(src, UI_OBJ_TILE(0x110), 192);
         CpuCopy16(src + 192, UI_OBJ_TILE(0x118), 192);
     }

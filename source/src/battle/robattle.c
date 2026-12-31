@@ -221,10 +221,19 @@ void robattle_command_commit(void) {
     update_all_battle_status_sprites();
     bot_pointer_line_animate(gBattleWork.commandBot);
     update_battle_sprite_orbiting_positions(BOT_SPRITE_HEAD(gBattleWork.commandBot), gBattleWork.commandBot, 0);
+#if EXP_MEDACHANGE_DRIVE
+    if (medachange_commit(gBattleWork.commandBot, gBattleWork.partCursor)) // Medachange and a Drive, or a part
+        gBattleWork.ringSlot = 0xFF;
+    else
+#endif
 #if EXP_MEDACHANGE
-    gBattleBots[gBattleWork.commandBot].medachangePending = 0;
+        gBattleBots[gBattleWork.commandBot].medachangePending = 0;
 #endif
     switch (gBattleWork.ringSlot) {
+#if EXP_MEDACHANGE_DRIVE
+    case 0xFF:
+        break;
+#endif
     case 0:
         battle_bot_select_part(gBattleWork.commandBot, gBattleWork.partCursor);
         break;
@@ -235,8 +244,12 @@ void robattle_command_commit(void) {
             battle_bot_select_part(gBattleWork.commandBot, 0);
 #if EXP_MEDACHANGE
             // Charge MF de um bot com forma (ou ja transformado) = Medachange
-            if (gBattleBots[gBattleWork.commandBot].medachangeTurns ||
-                bot_can_medachange(gBattleWork.commandBot))
+            if (
+#if EXP_MEDACHANGE_DRIVE
+                !medachange_drive_rule() &&
+#endif
+                (gBattleBots[gBattleWork.commandBot].medachangeTurns ||
+                 bot_can_medachange(gBattleWork.commandBot)))
                 gBattleBots[gBattleWork.commandBot].medachangePending = 1;
 #endif
         }
@@ -325,8 +338,14 @@ void robattle_parts_menu_input(void) {
     part_select_blink_selected_icon();
     part_select_input();
     part_select_blink_status();
+#if EXP_MEDACHANGE_DRIVE
+    part_select_draw_cost(1);
+#endif
     if ((cancel_pressed = KEYS_LO(gNewKeys) & B_BUTTON)) {
         play_sound_effect(5);
+#if EXP_MEDACHANGE_DRIVE
+        part_select_draw_cost(0);
+#endif
         clear_battle_sprite_slot(0, 6);
         target_marker_hide();
         clear_battle_sprite_slot(0x14, 0x26);
@@ -334,6 +353,13 @@ void robattle_parts_menu_input(void) {
         gGameWork.stepCounter = 0;
         gGameSubState++;
     } else if (KEYS_LO(gNewKeys) & A_BUTTON) {
+#if EXP_MEDACHANGE_DRIVE
+        if (part_select_refused()) {
+            play_sound_effect(6);
+            return;
+        }
+        part_select_draw_cost(0);
+#endif
         play_sound_effect(4);
         target_marker_hide();
         gGameWork.stepTimer = 0;
@@ -350,6 +376,12 @@ void robattle_parts_menu_cancel(void) {
     if (++gGameWork.stepCounter == 16) {
         CpuFastSet(gBattleObjPalette10, (void *)0x05000340, 8);
         gGameSubState = 0xB;
+#if EXP_MEDACHANGE_DRIVE
+        if (gBattleBots[gBattleWork.commandBot].medachangePending == MEDACHANGE_PREVIEW) { // back to the MF cross
+            medachange_preview(gBattleWork.commandBot, 0);
+            gGameSubState = 0x18;
+        }
+#endif
     }
 }
 
@@ -417,8 +449,20 @@ void robattle_mf_menu_input(void) {
     mf_menu_blink_selected_icon();
     mf_menu_input();
     mf_menu_draw_status(1);
+#if EXP_MEDACHANGE_DRIVE
+    // Medachange / Change back: this cross slides out as with B, and the Medaparts one comes with the other side
+    if ((KEYS_LO(gNewKeys) & (A_BUTTON | B_BUTTON)) == A_BUTTON && gBattleWork.partCursor == 0 &&
+        medachange_drive_rule() &&
+        (BOT_IN_FORM(gBattleWork.commandBot) || bot_can_medachange(gBattleWork.commandBot)))
+        medachange_preview(gBattleWork.commandBot, 1);
+    if (gBattleBots[gBattleWork.commandBot].medachangePending == MEDACHANGE_PREVIEW ||
+        (KEYS_LO(gNewKeys) & B_BUTTON)) {
+        cancel_pressed = KEYS_LO(gNewKeys) & B_BUTTON;
+        play_sound_effect(cancel_pressed ? 5 : 4);
+#else
     if ((cancel_pressed = KEYS_LO(gNewKeys) & B_BUTTON)) {
         play_sound_effect(5);
+#endif
         vram_fill_tilemap_rect(8, 1, 1, 0x11, REG_BG0CNT, 0);
         draw_medaforce_gauge_value(gBattleWork.commandBot);
         clear_battle_sprite_slot(0, 5);
@@ -441,6 +485,10 @@ void robattle_mf_menu_cancel(void) {
     if (++gGameWork.stepCounter == 16) {
         CpuFastSet(gBattleObjPalette10, (void *)0x05000340, 8);
         gGameSubState = 0xB;
+#if EXP_MEDACHANGE_DRIVE
+        if (gBattleBots[gBattleWork.commandBot].medachangePending == MEDACHANGE_PREVIEW) // on to the Drives' cross
+            gGameSubState = 0x10;
+#endif
     }
 }
 

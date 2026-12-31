@@ -7,8 +7,6 @@
 //
 // Every patch is BPS (tools/make_bps.py in ../Medabots): it carries the CRC32 of its source and of its result, so
 // a wrong ROM is refused and a bad result never reaches the cache.
-#define _WIN32_WINNT 0x0601
-#include <windows.h>
 #include <SDL2/SDL.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -16,6 +14,7 @@
 #include <string.h>
 
 #include "port.h"
+#include "port_os.h"
 #include "port_first_run.h"
 #include "port_packs.h"
 
@@ -78,7 +77,7 @@ static int write_file(const char *path, const uint8_t *p, size_t n) {
         return 0;
     }
     fclose(f);
-    return MoveFileExA(tmp, path, MOVEFILE_REPLACE_EXISTING) != 0;
+    return port_os_replace(tmp, path);
 }
 
 // ---- BPS ----
@@ -216,25 +215,23 @@ static uint8_t *convert(const uint8_t *rom, size_t len, const uint8_t *main, siz
                         char *version, size_t vn) {
     struct Bps mh, h;
     uint32_t crc = crc32_of(rom, len);
-    char pattern[1100];
-    WIN32_FIND_DATAA fd;
-    HANDLE find;
+    char dir[1100];
+    PortDir *d;
+    struct PortDirent *e;
     bps_header(main, mlen, &mh);
     if (crc == mh.src_crc) {
         snprintf(version, vn, "medabots");
         return bps_apply(rom, len, main, mlen, olen);
     }
-    path_join(pattern, sizeof(pattern), sExeDir, "patches\\*.bps");
-    find = FindFirstFileA(pattern, &fd);
-    if (find != INVALID_HANDLE_VALUE) {
-        do {
-            char path[1100], rel[1200];
-            size_t plen, mid_len;
+    path_join(dir, sizeof(dir), sExeDir, "patches");
+    if ((d = port_opendir(dir)) != NULL) {
+        while ((e = port_readdir(d)) != NULL) {
+            char path[1400];
+            size_t plen, mid_len, n = strlen(e->d_name);
             uint8_t *p, *mid, *out = NULL;
-            if (!_stricmp(fd.cFileName, "medabots.bps"))
+            if (n <= 4 || SDL_strcasecmp(e->d_name + n - 4, ".bps") || !SDL_strcasecmp(e->d_name, "medabots.bps"))
                 continue;
-            snprintf(rel, sizeof(rel), "patches\\%s", fd.cFileName);
-            path_join(path, sizeof(path), sExeDir, rel);
+            snprintf(path, sizeof(path), "%s/%s", dir, e->d_name);
             p = read_file(path, &plen);
             if (p && bps_header(p, plen, &h) && h.src_crc == crc && h.dst_crc == mh.src_crc) {
                 mid = bps_apply(rom, len, p, plen, &mid_len);
@@ -245,14 +242,14 @@ static uint8_t *convert(const uint8_t *rom, size_t len, const uint8_t *main, siz
             free(p);
             if (out) {
                 char *dot;
-                FindClose(find);
-                snprintf(version, vn, "%s", fd.cFileName);
+                snprintf(version, vn, "%s", e->d_name);
+                port_closedir(d);
                 if ((dot = strrchr(version, '.')))
                     *dot = 0;
                 return out;
             }
-        } while (FindNextFileA(find, &fd));
-        FindClose(find);
+        }
+        port_closedir(d);
     }
     return NULL;
 }
@@ -285,7 +282,7 @@ int port_import_rom(const uint8_t *rom, size_t len, char *version, size_t vn, co
 static int dev_full_image(uint32_t crc) {
     char path[1100], line[32] = "";
     FILE *f;
-    path_join(path, sizeof(path), sExeDir, "packs\\image.crc");
+    path_join(path, sizeof(path), sExeDir, "packs/image.crc");
     f = fopen(path, "r");
     if (!f)
         return 0;
@@ -310,7 +307,7 @@ int port_import(const char *rom_arg, char *out, size_t n) {
     struct Bps mh;
 
     port_dirs_init();
-    path_join(main_path, sizeof(main_path), sExeDir, "patches\\medabots.bps");
+    path_join(main_path, sizeof(main_path), sExeDir, "patches/medabots.bps");
     path_join(sCache, sizeof(sCache), sDataDir, "game.bin");
     free(sMain);
     sMain = read_file(main_path, &sMainLen);

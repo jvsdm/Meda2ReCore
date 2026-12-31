@@ -927,7 +927,7 @@ static void medaparts_list_load_part_sprite(void) {
     fill = 0;
     CpuFastSet(&fill, (void *)SPRITE_WORK_ADDR, 0x01000426);
     gMedabotSpriteSlots = (struct MedabotSpriteSlot *)slot_buf;
-    init_sprite_tree(obj, (u8 *)gSpriteWork, (struct SpriteNodeDesc **)gMedabotSpriteNodeDescs,
+    init_sprite_tree(obj, (u8 *)gSpriteWork, (struct SpriteNodeDesc *PTR32 *)gMedabotSpriteNodeDescs,
                      (struct SpriteNodeOam *)oam_buf);
     obj->oams = (struct SpriteNodeOam *)oam_buf;
     draw_medapart_sprite(gSpriteWork->oamBuf, obj, MEDAPARTS_SHOWN_ID, gGameWork.partSlot, 0x3C, 0x28, 0x1C2, 8, 1);
@@ -1014,7 +1014,7 @@ static void medapart_detail_init_sprite(void) {
     fill = 0;
     CpuFastSet(&fill, (void *)SPRITE_WORK_ADDR, 0x01000426);
     gMedabotSpriteSlots = (struct MedabotSpriteSlot *)slot_buf;
-    init_sprite_tree(obj, (u8 *)gSpriteWork, (struct SpriteNodeDesc **)gMedabotSpriteNodeDescs,
+    init_sprite_tree(obj, (u8 *)gSpriteWork, (struct SpriteNodeDesc *PTR32 *)gMedabotSpriteNodeDescs,
                      (struct SpriteNodeOam *)oam_buf);
     obj->oams = (struct SpriteNodeOam *)oam_buf;
     draw_medapart_sprite(gSpriteWork->oamBuf, obj, MEDAPARTS_SHOWN_ID, gGameWork.partSlot, 0x3C, 0x28, 0x1C2, 8, 1);

@@ -316,6 +316,11 @@ const uint8_t *port_mods_form_drive(uint32_t legs_id, uint32_t k) {
     return b && k < 3 ? b->drives[k] : NULL;
 }
 
+const uint8_t *port_mods_form_mf(uint32_t legs_id) {
+    struct PortModBot *b = form_bot(legs_id);
+    return b ? b->drive_mf : NULL;
+}
+
 // form part id -> the legs id of the bot it is drawn for now (port_mods_form_drawn)
 static uint32_t sFormOwner[64];
 
@@ -560,6 +565,7 @@ void port_mods_dump(const char *path) {
                         const uint8_t *dr = port_mods_form_drive(FIRST + i, d);
                         fprintf(f, "%s%d", d || k ? "," : " ", dr ? dr[k] : -1);
                     }
+                fprintf(f, " mf %d,%d,%d", sBot[i]->drive_mf[0], sBot[i]->drive_mf[1], sBot[i]->drive_mf[2]);
                 fprintf(f, "\n");
             }
         }

@@ -148,6 +148,20 @@ public sealed class ModSettingsWindow : Window
         var baseBox = new ComboBox { ItemsSource = Bases, SelectedIndex = Math.Max(0, Array.IndexOf(Bases, (string?)rs["base"] ?? "none")), Width = 200 };
         baseBox.SelectionChanged += (_, _) => rs["base"] = Bases[Math.Max(0, baseBox.SelectedIndex)];
         p.Children.Add(Row("Base", baseBox));
+        var paid = new CheckBox { Content = "Medachange paid by the Drive", IsChecked = (string?)rs["medachange"] == "drive" };
+        ToolTip.SetTip(paid, "\"medachange\": \"drive\": transforming is free and comes in the same action as a Drive, which costs its own MF (a mod's bot: the Drives' mf field). Off: a full gauge and a whole action, as in the game.");
+        paid.IsCheckedChanged += (_, _) =>
+        {
+            if (paid.IsChecked == true)
+            {
+                rs["medachange"] = "drive";
+            }
+            else
+            {
+                rs.Remove("medachange");
+            }
+        };
+        p.Children.Add(Row("Rule", paid));
         p.Children.Add(Note("none: a total conversion on 2CORE's tables, the mod brings the rest. 2core / shingata / navi: that ruleset's story, Medals " +
                             "and fixed encounters (shingata and navi need the pack)."));
         p.Children.Add(Row("Bots", List(rs, "bots", "the Expanded's fixed encounters to add, one key a line (core/..., shingata/..., navi/..., binario/...); up to 32")));

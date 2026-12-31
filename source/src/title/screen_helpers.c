@@ -54,7 +54,7 @@ static u32 sprite_wave_bob8(struct SpriteEntry *spr) {
 // D-pad moves the town map cursor (town_map_place) through the neighbour table of the current map; returns 1 on a
 // press.
 u32 town_map_move_cursor(void) {
-    struct MenuWork **pw = &gMenuWork;
+    struct MenuWork *PTR32 *pw = &gMenuWork;
     struct MenuWork *w = *pw;
     u8 old = w->town_map_place;
     u32 off = old * 4 + gFieldWork.town_map_phase * 40;

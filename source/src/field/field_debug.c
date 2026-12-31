@@ -156,7 +156,7 @@ void field_debug_update_page(u32 mode) {
         break;
     case 6:
         if (gFieldDebug.showing == 0) {
-            const u32 *const *entry;
+            const u32 *PTR32 const *entry;
             s32 n;
 
             field_debug_cycle_row(3);
@@ -171,7 +171,7 @@ void field_debug_update_page(u32 mode) {
                 field_debug_cycle_message_value(2, 2);
                 break;
             }
-            entry = (const u32 *const *)gTextBankTables[gFieldDebug.preview_sprite_set];
+            entry = (const u32 *PTR32 const *)gTextBankTables[gFieldDebug.preview_sprite_set];
             n = 0;
             if (*entry != 0) {
                 do {
@@ -352,7 +352,7 @@ static void field_debug_cycle_sound_value(u32 idx, s32 max) {
 static void field_debug_cycle_page_value(u32 idx, u32 sub, s32 max) {
     u8 changed = 0;
     s32 value;
-    u8 **row;
+    u8 *PTR32 *row;
 
     if (KEYS_LO(gRepeatKeys) & DPAD_LEFT) {
         u8 *value_ptr;
@@ -549,7 +549,7 @@ static void field_debug_draw_page(u32 mode) {
             field_debug_draw_value_blink(3, gFieldDebug.text_count, 16, 0x50, 0x38);
             break;
         case 1: {
-            const u32 *const *bank = gTextBankTables[gFieldDebug.text_bank];
+            const u32 *PTR32 const *bank = gTextBankTables[gFieldDebug.text_bank];
             if (message_step_run(0, 0, 0, bank[gFieldDebug.text_id]))
                 gFieldDebug.showing = 0;
         } break;

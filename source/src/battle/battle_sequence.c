@@ -19,8 +19,12 @@
 // A mod's move scripts (platform/pc/port_mod_seq.c): its ids 60-79 and 132-255 play the mod's script.
 const s16 *port_seq_script(u32 id);
 void port_seq_log(u32 id, u32 offset);
+// A form's own moves follow the script's commands (platform/pc/port_form_anim.c).
+void port_form_event(int what, int arg);
+#define FORM_EVENT(what, arg) port_form_event(what, arg)
 #define SEQ_SCRIPT() port_seq_script(gBattleWork.animSkill)
 #else
+#define FORM_EVENT(what, arg)
 #define SEQ_SCRIPT() gBattleSeqScripts[gBattleWork.animSkill]
 #endif
 
@@ -135,6 +139,7 @@ void battle_seq_cmd_test_absorbed(void) {
 // Opcode 0x08: the actor plays a pose (operands: delay, pose per part for left, for right).
 void battle_seq_cmd_actor_pose(void) {
     battle_seq_load_operands();
+    FORM_EVENT(1, gBattleWork.seqOperands[1]);
     if (!(gBattleWork.actorSideFlags & 2)) {
         gSpriteEntries[1].work[SEQ_POSE_QUEUED] = 1;
         if (gBattleWork.reactionFlags & 2)
@@ -188,6 +193,7 @@ void battle_seq_cmd_actor_dash(void) {
     u8 side_flag;
 
     battle_seq_load_operands();
+    FORM_EVENT(2, 0);
     gSpriteEntries[3].work[SEQ_DASH_SPEED] = gBattleWork.seqOperands[0];
     side_flag = gBattleWork.actorSideFlags & 2;
     if (!side_flag) {
@@ -324,6 +330,7 @@ void battle_seq_cmd_actor_move(void) {
     u8 side_flag;
 
     battle_seq_load_operands();
+    FORM_EVENT(5, gBattleWork.seqOperands[1]);
     gSpriteEntries[3].work[SPR_MOTION_TABLE] = gBattleWork.seqOperands[0];
     gSpriteEntries[3].work[SEQ_MOVE_FRAMES] = gBattleWork.seqOperands[2];
     side_flag = gBattleWork.actorSideFlags & 2;
@@ -380,6 +387,7 @@ void battle_seq_cmd_bg_effect_fixed(void) {
 
 // Opcode 0x14: puts the actor back at its home position, standing (pose 0x29).
 void battle_seq_cmd_actor_home(void) {
+    FORM_EVENT(4, 0);
     if (!(gBattleWork.actorSideFlags & 2)) {
         gBattleWork.closeupLeftX = 0x12C;
         gBattleWork.closeupLeftY = 0x50;
@@ -411,6 +419,7 @@ void battle_seq_cmd_actor_home(void) {
 // Opcode 0x15: a moving camera point (slot 0x1E): BG2/BG3 and both Medabots scroll to follow it.
 void battle_seq_cmd_camera_track(void) {
     battle_seq_load_operands();
+    FORM_EVENT(3, gBattleWork.seqOperands[0]);
     clear_battle_sprite_slot(0x1E, 1);
     gSpriteEntries[0x1E].work[SEQ_CAMERA_DELAY] = gBattleWork.seqOperands[0];
     gSpriteEntries[0x1E].y = gBattleWork.seqOperands[2];
@@ -589,6 +598,7 @@ void battle_seq_cmd_play_anim(void) {
 // Opcode 0x1C: camera_track that also scrolls BG0 and BG1.
 void battle_seq_cmd_camera_track_all(void) {
     battle_seq_load_operands();
+    FORM_EVENT(3, gBattleWork.seqOperands[0]);
     clear_battle_sprite_slot(0x1E, 1);
     gSpriteEntries[0x1E].work[SEQ_CAMERA_DELAY] = gBattleWork.seqOperands[0];
     gSpriteEntries[0x1E].y = gBattleWork.seqOperands[2];

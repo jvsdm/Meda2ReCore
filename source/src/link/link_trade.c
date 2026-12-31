@@ -38,7 +38,7 @@ static void medapart_trade_init_sprite_tree(u32 side) {
         fill = side;
         CpuFastSet(&fill, (void *)SPRITE_WORK_ADDR, 0x01000426);
         gMedabotSpriteSlots = (struct MedabotSpriteSlot *)slots;
-        init_sprite_tree(obj, (u8 *)gSpriteWork, (struct SpriteNodeDesc **)gMedabotSpriteNodeDescs,
+        init_sprite_tree(obj, (u8 *)gSpriteWork, (struct SpriteNodeDesc *PTR32 *)gMedabotSpriteNodeDescs,
                          (struct SpriteNodeOam *)oams);
         obj->oams = (struct SpriteNodeOam *)oams;
         draw_medapart_sprite(gSpriteWork->oamBuf, obj, gMenuWork->own_part_id, gMenuWork->own_part_kind, 0x3C, 0x28,
@@ -46,7 +46,7 @@ static void medapart_trade_init_sprite_tree(u32 side) {
     } else {
         struct SpriteTree *obj = (struct SpriteTree *)SPRITE_TREE_ADDR;
 
-        init_sprite_tree(obj, (u8 *)gSpriteWork, (struct SpriteNodeDesc **)gMedabotSpriteNodeDescs,
+        init_sprite_tree(obj, (u8 *)gSpriteWork, (struct SpriteNodeDesc *PTR32 *)gMedabotSpriteNodeDescs,
                          (struct SpriteNodeOam *)SPRITE_TREE_OAMS_ADDR(1));
         obj->oams = (struct SpriteNodeOam *)SPRITE_TREE_OAMS_ADDR(1);
         draw_medapart_sprite(gSpriteWork->oamBuf, obj, gMenuWork->partner_part_id, gMenuWork->partner_part_kind, 0x3C,
@@ -618,7 +618,7 @@ void medal_trade_init_screen(void) {
         u32 medal;
         u32 icon_tile;
         u32 buf; // FAKEMATCH: an integer, not a u8 pointer: a typed pointer changes the codegen
-        const u8 *const *names;
+        const u8 *PTR32 const *names;
         s32 lvl;
         u16 tile;
         u16 icon_tile16;
@@ -630,7 +630,7 @@ void medal_trade_init_screen(void) {
         j = 0;
         icon_tile = size >> 5;
         buf = (u32)gGameWork.textBuf;
-        names = (const u8 *const *)gMedalNames;
+        names = (const u8 *PTR32 const *)gMedalNames;
         for (; j <= 9; j++)
             *(u8 *)(j + buf) = names[medal][j];
         render_text_sprites_at(gGameWork.textBuf, 0x10, 5, 8, 0xA, 1, 1, 1);

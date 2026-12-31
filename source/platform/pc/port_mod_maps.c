@@ -4,8 +4,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
-#include <dirent.h>
 #define PORT_AREA_IMAGE_TABLES // here gAreaBgTiles & co. are the image's; the game reads the copies below
+#include "port_os.h"
 #include "port_game.h"
 #include "port_mod_maps.h"
 #include "port_png.h"
@@ -87,12 +87,12 @@ struct ModMaps {
 // The per-area tables the game reads (include/variables.h renames them in the PC build): the image's 192 entries
 // copied after each apply (a mod's areas over them included), then the new areas 192-254 of the applied mod, which
 // its fixes write here directly (zero for any other ruleset).
-const uint8_t *gPortAreaCollisionMaps[NAREAS];
-const uint8_t *gPortAreaTileAnims[NAREAS];
-const void *gPortAreaExits[NAREAS];
-const void *gPortAreaWarps[NAREAS];
-const uint8_t *gPortAreaSpriteSheetIds[NAREAS];
-const void *gPortAreaNpcRecords[NAREAS];
+const uint8_t *PTR32 gPortAreaCollisionMaps[NAREAS];
+const uint8_t *PTR32 gPortAreaTileAnims[NAREAS];
+const void *PTR32 gPortAreaExits[NAREAS];
+const void *PTR32 gPortAreaWarps[NAREAS];
+const uint8_t *PTR32 gPortAreaSpriteSheetIds[NAREAS];
+const void *PTR32 gPortAreaNpcRecords[NAREAS];
 uint16_t gPortAreaMapSizes[NAREAS][2]; // in 8 px (the image's bytes; a free tileset's map up to 512)
 u8 gPortTileMap[512 + FIELD_TILE_MAP_SIZE + 512]; // FIELD_TILE_MAP (include/variables.h)
 uint8_t gPortAreaBattleSettings[NAREAS][8];
@@ -100,18 +100,18 @@ uint8_t gPortAreaRandomEncounters[NAREAS][4];
 uint8_t gPortAreaTypes[NAREAS];
 uint8_t gPortAreaSongs[NAREAS];
 uint8_t gPortAreaTownMapPlace[NAREAS];
-const void *gPortAreaBgTiles[NAREAS];
-const void *gPortAreaAnimBgTiles[NAREAS];
-const uint16_t *gPortAreaBgPalettes[NAREAS];
+const void *PTR32 gPortAreaBgTiles[NAREAS];
+const void *PTR32 gPortAreaAnimBgTiles[NAREAS];
+const uint16_t *PTR32 gPortAreaBgPalettes[NAREAS];
 struct AreaGfx gPortAreaBgTilemaps[NAREAS];
 // The field sheets and portraits the game reads (include/variables.h renames them too): the image's entries copied
 // after each apply (a mod's replacements included), then the new ones of the applied mod, which its fixes write here.
-const uint8_t *gPortFieldSpriteTiles[PORT_NSHEETS];
-const uint16_t *gPortFieldSpritePalettes[PORT_NSHEETS];
+const uint8_t *PTR32 gPortFieldSpriteTiles[PORT_NSHEETS];
+const uint16_t *PTR32 gPortFieldSpritePalettes[PORT_NSHEETS];
 uint8_t gPortSpriteSheetBlendKinds[PORT_NSHEETS];
 uint8_t gPortSpriteSheetHasShadow[PORT_NSHEETS];
-const uint8_t *gPortPortraitTiles[PORT_NPORTRAITS][9];
-const uint16_t *gPortPortraitPalettes[PORT_NPORTRAITS];
+const uint8_t *PTR32 gPortPortraitTiles[PORT_NPORTRAITS][9];
+const uint16_t *PTR32 gPortPortraitPalettes[PORT_NPORTRAITS];
 
 static void sync_tables(void) {
 #define COPY(port, image) memcpy((void *)(port), (const void *)(image), sizeof((port)[0]) * NIMAGE)
@@ -1181,13 +1181,13 @@ static int sheet_extras(struct Build *b, int id, const char *n) {
 
 static int build_sheets(struct Build *b) {
     char path[1024], perr[256];
-    DIR *d;
-    struct dirent *e;
+    PortDir *d;
+    struct PortDirent *e;
     int rc = 0;
     snprintf(path, sizeof(path), "%s/sheets", b->dir);
-    if (!(d = opendir(path)))
+    if (!(d = port_opendir(path)))
         return 0;
-    while (!rc && (e = readdir(d))) {
+    while (!rc && (e = port_readdir(d))) {
         const char *n = e->d_name;
         size_t len = strlen(n);
         struct PortPng im;
@@ -1232,7 +1232,7 @@ static int build_sheets(struct Build *b) {
         b->m->nsheets++;
         b->m->sheet[id] = 1;
     }
-    closedir(d);
+    port_closedir(d);
     return rc;
 }
 
@@ -1243,13 +1243,13 @@ static int build_sheets(struct Build *b) {
 // gPortraitPalettes[NNN] point at them.
 static int build_portraits(struct Build *b) {
     char path[1024], perr[256], what[64];
-    DIR *d;
-    struct dirent *e;
+    PortDir *d;
+    struct PortDirent *e;
     int rc = 0;
     snprintf(path, sizeof(path), "%s/portraits", b->dir);
-    if (!(d = opendir(path)))
+    if (!(d = port_opendir(path)))
         return 0;
-    while (!rc && (e = readdir(d))) {
+    while (!rc && (e = port_readdir(d))) {
         const char *n = e->d_name;
         size_t len = strlen(n);
         struct PortPng im;
@@ -1304,7 +1304,7 @@ static int build_portraits(struct Build *b) {
         b->m->nportraits++;
         b->m->portrait[id] = 1;
     }
-    closedir(d);
+    port_closedir(d);
     return rc;
 }
 
@@ -1361,11 +1361,11 @@ int port_mod_maps_load(const char *mod_dir, const char *mod_id, const char *dump
     for (a = 0; a < NAREAS; a++)
         m->exit_owner[a] = -1;
     { // the area folders: area_NNN (three digits at least), ids 0-65534 (192 and up: new areas)
-        DIR *d;
-        struct dirent *e;
+        PortDir *d;
+        struct PortDirent *e;
         snprintf(path, sizeof(path), "%s/maps", mod_dir);
-        if ((d = opendir(path)) != NULL) {
-            while (!rc && (e = readdir(d)) != NULL) {
+        if ((d = port_opendir(path)) != NULL) {
+            while (!rc && (e = port_readdir(d)) != NULL) {
                 char tail;
                 int id, len = (int)strlen(e->d_name);
                 if (strncmp(e->d_name, "area_", 5))
@@ -1383,7 +1383,7 @@ int port_mod_maps_load(const char *mod_dir, const char *mod_id, const char *dump
                         m->banks[id] |= 0x80; // found (the bank count is set when it is built)
                 }
             }
-            closedir(d);
+            port_closedir(d);
         }
     }
     if (!rc)

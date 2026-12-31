@@ -15,16 +15,16 @@
 #endif
 
 struct SoundTrack {
-    struct SoundTrack *prev; // circular list of active tracks at gSoundWork->activeTracks
-    struct SoundTrack *next;
-    u8 *echoBuffer; // last 0x30 notes played (0xFF = silent), write index at echoBuffer[0x30]; NULL = no echo
+    struct SoundTrack *PTR32 prev; // circular list of active tracks at gSoundWork->activeTracks
+    struct SoundTrack *PTR32 next;
+    u8 *PTR32 echoBuffer; // last 0x30 notes played (0xFF = silent), write index at echoBuffer[0x30]; NULL = no echo
     u32 onEnd;      // called by sound_track_stop (gSoundTrackConfigs)
-    void (*tick)(struct SoundTrack *track); // per-frame envelope / vibrato / fade update
-    u8 *seqPos;                             // sequence read position, NULL = track stopped
-    u8 *loopPos;                            // 0xF0 / 0xF1 loop
-    u8 *loop2Pos;                           // 0xF2 / 0xF3 loop
-    u8 *returnPos;                          // 0xF5 call / 0xF6 return
-    u8 *drumSeq;                            // noise channel: sub-sequence of the current drum
+    void (*PTR32 tick)(struct SoundTrack *track); // per-frame envelope / vibrato / fade update
+    u8 *PTR32 seqPos;                             // sequence read position, NULL = track stopped
+    u8 *PTR32 loopPos;                            // 0xF0 / 0xF1 loop
+    u8 *PTR32 loop2Pos;                           // 0xF2 / 0xF3 loop
+    u8 *PTR32 returnPos;                          // 0xF5 call / 0xF6 return
+    u8 *PTR32 drumSeq;                            // noise channel: sub-sequence of the current drum
     u32 wait;                               // frames until the next sequence command
     u32 fixedLength;                        // note length for note mode 1 (0xE1)
     u32 drumWait;
@@ -240,7 +240,7 @@ struct GameWork {
     u8 filler3;
     u8 msgState; // message handler state (run_message)
     u8 filler5[0x3];
-    const u8 *msgText;    // current message (run_message)
+    const u8 *PTR32 msgText;    // current message (run_message)
     u16 msgPos;           // read position in msgText
     u8 portraitAnimFrame; // portrait open / close animation frame 0-8 (message_portrait_anim_step)
     u8 portraitSide;      // portrait: shown animation / side (0 = right)
@@ -258,7 +258,7 @@ struct GameWork {
     u8 endModeStep;       // end mode step
     u8 dimLevel;          // palette dim level 0-9
     u8 filler1D[0x3];
-    u8 *varText;         // string being drawn (message name / number buffers, message_print_var_step)
+    u8 *PTR32 varText;         // string being drawn (message name / number buffers, message_print_var_step)
     u8 varPos;           // read position in varText
     u8 cursorBlink;      // page cursor blink timer
     u8 frameAnimStep;    // window frame animation step
@@ -435,11 +435,11 @@ struct SioLink {
     u8 fillerC[8];
     s32 sendIdx; // halfword being sent (6 = idle)
     s32 recvIdx; // halfword being received
-    struct SioPacket *nextSend;
-    struct SioPacket *curSend;
-    u16 (*curRecv)[6]; // [player][halfword]
-    u16 (*lastRecv)[6];
-    struct SioPacket *recvCheck;
+    struct SioPacket *PTR32 nextSend;
+    struct SioPacket *PTR32 curSend;
+    u16 (*PTR32 curRecv)[6]; // [player][halfword]
+    u16 (*PTR32 lastRecv)[6];
+    struct SioPacket *PTR32 recvCheck;
     struct SioPacket sendBuf[2];
     struct SioPacket recvBuf[3][4];
 };
@@ -518,11 +518,11 @@ struct TextColBits {
 // Struct view of the gUiTilemaps tilemap pointer table: the Robattle screen wipes read entry 0x69 as a
 // field (base + 0x1A4, reloaded after each call: closeup_enter_wipe, closeup_exit_wipe).
 struct UiTilemapTable {
-    const void *entries0[0x49];  // only reached by index through gUiTilemaps
-    const void *more_cursor_off; // message "more text" cursor, blink off (message_wait_next_page)
-    const void *more_cursor_on;  // message cursor, blink on
-    const void *entries12C[0x1E];
-    const void *blank_row; // blank tilemap row
+    const void *PTR32 entries0[0x49];  // only reached by index through gUiTilemaps
+    const void *PTR32 more_cursor_off; // message "more text" cursor, blink off (message_wait_next_page)
+    const void *PTR32 more_cursor_on;  // message cursor, blink on
+    const void *PTR32 entries12C[0x1E];
+    const void *PTR32 blank_row; // blank tilemap row
 };
 
 // Sprite tree render buffer (gSpriteWork, usually at 0x02024000): render_sprite_node_recursive appends depth-sorted
@@ -919,7 +919,7 @@ struct BattleBot {
 #if EXP_MEDACHANGE // campos da Medachange e dos modificadores do Navi (EXP_NAVI_EFFECTS depende dela)
     u8 fillerE2[0x2];      // limpos por reset_battle_bot_state junto com unusedDC..targetPart
     u8 medachangeTurns;    // Medachange (Navi): acoes restantes na forma (0 = forma normal)
-    u8 medachangePending;  // escolheu Medachange na cruz de MF (executa no lugar do Charge MF)
+    u8 medachangePending;  // escolheu Medachange na cruz de MF (executa no lugar do Charge MF); MEDACHANGE_* (Drive pago)
     u8 medachangeFresh;    // a acao que acabou foi a propria troca (nao conta turno)
     // Modificadores do Navi (efeitos aproximados dos Drives: Shock, Vacuum, Booster...): tipo (NAVI_MOD_*), valor,
     // acoes restantes do bot; bit i de naviModFresh = o slot i foi posto pelo proprio bot nesta acao (nao gasta agora)
@@ -932,7 +932,10 @@ struct BattleBot {
     // dano vai para medachangePool; ao voltar, poolMax - pool e dividido por igual entre as pecas
     u16 medachangePool;
     u16 medachangePoolMax;
-    u8 fillerF6[0xA];
+    // EXP_MEDACHANGE_DRIVE (the GBA build leaves them alone)
+    u8 otherTargets[6];  // aiTargetBot, aiTargetPart x3 of the side not shown (Drives / normal parts; medachange_preview)
+    u8 otherTargetsSet;  // picked since the last ai_pick_bot_targets
+    u8 fillerFD[0x3];
 #else
     u8 fillerE2[0x1E];
 #endif
@@ -1192,8 +1195,8 @@ struct SpriteAnimCmd {
 struct SpriteAnimGfx {
     u8 noDecompress; // nonzero: animation command 0xFFFC skips the LZ77 copy (advance_sprite_animation_frame)
     u8 filler1[3];
-    const void *src;
-    void *dst;
+    const void *PTR32 src;
+    void *PTR32 dst;
     u8 fillerC[4];
 };
 
@@ -1260,8 +1263,8 @@ struct SpriteAnchor {
 
 // OAM entry list of a sprite object (copy_oam_entries_with_priority, init_sprite_object_entry).
 struct SpriteOamList {
-    struct OamData *oams;
-    const struct SpriteAnchor *anchor;
+    struct OamData *PTR32 oams;
+    const struct SpriteAnchor *PTR32 anchor;
     u16 depth; // > 300 / 200 / 100: OAM priority 3 / 2 / 1
     u8 w;
     u8 h;
@@ -1302,7 +1305,7 @@ struct ObjAffineDstData {
 
 // Sprite node descriptor: one node (body part piece) of a sprite tree; OAM attributes (init_oam_sprite_entry).
 struct SpriteNodeDesc {
-    const u32 **frames; // per frame two entries: OBJ tiles (dma3_copy_or_decompress), palette (or NULL)
+    const u32 *PTR32 *PTR32 frames; // per frame two entries: OBJ tiles (dma3_copy_or_decompress), palette (or NULL)
     s32 pivotX;         // rotation pivot inside the node's graphics (render_sprite_node_recursive)
     s32 pivotY;
     s8 jointX; // offset from the parent node's joint
@@ -1352,7 +1355,7 @@ struct SpriteNodeOam {
 
 // A list of OAM entry lists (batch_copy_oam_entries).
 struct SpriteOamBatch {
-    struct SpriteOamList **lists;
+    struct SpriteOamList *PTR32 *PTR32 lists;
     u16 count;
 };
 
@@ -1542,13 +1545,13 @@ struct SoundDrumKit {
     u16 count;
     u16 base;
     u32 pans;       // u8 [count]: pan per drum
-    u8 *entries[1]; // count entries
+    u8 *PTR32 entries[1]; // count entries
 };
 
 // Per-track configuration (gSoundTrackConfigs, one per SoundTrack).
 struct SoundTrackConfig {
     u32 onEnd;                              // -> SoundTrack.onEnd
-    void (*tick)(struct SoundTrack *track); // -> SoundTrack.tick
+    void (*PTR32 tick)(struct SoundTrack *track); // -> SoundTrack.tick
     u8 channelType;                         // -> SoundTrack.channelType
     u8 echoBuffer;                          // index into SoundWork.echoBuffers, 0xFF = none
     u8 fillerA[2];
@@ -1559,22 +1562,22 @@ struct SoundSongHeader {
     u16 trackMask; // bit 11 - i set: track i is used (0x800 = track 0)
     u8 priority;   // copied to SoundTrack.priority
     u8 unused3;
-    u8 *tracks[1]; // one sequence pointer per set bit, in track order
+    u8 *PTR32 tracks[1]; // one sequence pointer per set bit, in track order
 };
 
 // Sound driver work area (0x734 bytes, cleared by sound_engine_init).
 struct SoundWork {
     struct SoundTrack tracks[13];
-    struct SoundTrack *activeTracks;
+    struct SoundTrack *PTR32 activeTracks;
     u32 unused5E8;
     u8 echoBuffers[3][0x34]; // SoundTrack.echoBuffer (0x30 notes + write index)
-    struct SoundSongHeader **songs;
-    struct SoundSongHeader **soundEffects;
+    struct SoundSongHeader *PTR32 *PTR32 songs;
+    struct SoundSongHeader *PTR32 *PTR32 soundEffects;
     struct SoundMixChannel fifoA;
     struct SoundMixChannel fifoB;
     u32 instrumentSamples; // struct SoundSampleHeader *[], by SoundTrack.instrument
     u32 drumSamples;       // struct SoundSampleHeader *[], by drum index
-    struct SoundDrumKit *drumKit;
+    struct SoundDrumKit *PTR32 drumKit;
     u8 flags;      // 1 master volume changed, 2 paused, 4 mono (pan forced to both)
     u8 volumeLeft; // SOUNDCNT_L 0-7
     u8 volumeRight;
@@ -1598,16 +1601,16 @@ struct AreaWarp {
 
 // Per-area graphics record (gAreaBgTilemaps, indexed by area id).
 struct AreaGfx {
-    const void *tilemaps; // LZ77 BG tilemaps, decompressed to gFieldTilemapBuf (layers to 0x06003000 / 5000 / 7000)
-    const void *unused4;  // never read in C
-    const void *unused8;
+    const void *PTR32 tilemaps; // LZ77 BG tilemaps, decompressed to gFieldTilemapBuf (layers to 0x06003000 / 5000 / 7000)
+    const void *PTR32 unused4;  // never read in C
+    const void *PTR32 unused8;
 };
 
 // Sprite tree object (at 0x02026000): node descriptors, per-node OAM and the per-side part layers.
 struct SpriteTree {
-    u8 *spriteWork; // its struct SpriteWork record
-    struct SpriteNodeDesc **nodes;
-    struct SpriteNodeOam *oams;
+    u8 *PTR32 spriteWork; // its struct SpriteWork record
+    struct SpriteNodeDesc *PTR32 *PTR32 nodes;
+    struct SpriteNodeOam *PTR32 oams;
     struct PartSpriteLayer layers[2][4]; // part layers saved per side (setup_medabot_part_sprites)
 };
 
@@ -1721,7 +1724,7 @@ struct MenuWork {
     u16 ring_rot_z[4];
     u8 ring_center_x[5]; // rings: per-ring screen centre, trailing like ring_rot_*
     u8 ring_center_y[5];
-    const u8 *const *scene_text; // scene text (text_scroll_page_start)
+    const u8 *PTR32 const *PTR32 scene_text; // scene text (text_scroll_page_start)
     u8 medal_list[0x20];         // Medal list: Medal indices (medal_rename_build_list)
     struct RingPoint
         ring_points[18]; // points on a hexagon / circle (ring_points_place_on_hexagon, ring_points_place_on_circle)
@@ -1872,7 +1875,7 @@ struct SeqEntity {
     s32 has_triggers; // trigger k runs trigger_script[k] on trigger_entity[k] at timer >= trigger_time[k]
     s32 trigger_time[16];
     s32 trigger_entity[16];
-    s32 *trigger_script[16];
+    s32 *PTR32 trigger_script[16];
     u8 part_sprite[4];
     u16 part_x[4];
     u8 part_y[4];
@@ -1894,7 +1897,7 @@ struct SeqState {
     s32 pc;                // pc
     s32 saved_pc[16];      // saved pc
     s32 call_depth;        // call depth
-    s32 *saved_script[16]; // saved script
+    s32 *PTR32 saved_script[16]; // saved script
     s32 cur_entity;        // current entity
     s32 saved_entity[16];  // saved entity
     u8 filler1C8[0xC];

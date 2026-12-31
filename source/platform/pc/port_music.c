@@ -6,12 +6,12 @@
 // reads them; without them the whole song loops.
 #define STB_VORBIS_HEADER_ONLY
 #include "third_party/stb_vorbis.c"
-#include <dirent.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
 #include <sys/stat.h>
+#include "port_os.h"
 #include "port_music.h"
 #include "port_options.h"
 #include "port_rulesets.h"
@@ -96,8 +96,8 @@ int port_music_load(const char *mod_dir, const char *mod_id, char *err, int errl
     char path[1200];
     struct stat st;
     struct ModMusic *m;
-    DIR *d;
-    struct dirent *e;
+    PortDir *d;
+    struct PortDirent *e;
     int rc = 0;
     snprintf(path, sizeof(path), "%s/music", mod_dir);
     if ((m = mod_of(mod_id)) != NULL) {
@@ -118,9 +118,9 @@ int port_music_load(const char *mod_dir, const char *mod_id, char *err, int errl
     }
     snprintf(m->id, sizeof(m->id), "%s", mod_id);
     snprintf(m->dir, sizeof(m->dir), "%s/music", mod_dir);
-    if (!(d = opendir(path)))
+    if (!(d = port_opendir(path)))
         return 0;
-    while (!rc && (e = readdir(d)) != NULL) {
+    while (!rc && (e = port_readdir(d)) != NULL) {
         int id, error = 0;
         size_t n = strlen(e->d_name);
         stb_vorbis *v;
@@ -167,7 +167,7 @@ int port_music_load(const char *mod_dir, const char *mod_id, char *err, int errl
             m->count++;
         m->has[id] = 1;
     }
-    closedir(d);
+    port_closedir(d);
     if (rc) {
         m->count = 0;
         memset(m->has, 0, sizeof(m->has));

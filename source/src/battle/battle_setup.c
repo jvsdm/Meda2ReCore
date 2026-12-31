@@ -29,6 +29,9 @@ void count_bot_skill_use(u32 rec) {
         // FAKEMATCH: bot->parts[chosenAction - 1].data[2] (the skill type) written out: the struct form folds
         // the 0x4A offset differently and does not match
         skill_type = *(u8 *)(sub1(bot->chosenAction) * 24 + off + (u32)base + 0x4A);
+#if EXP_MEDACHANGE_DRIVE
+        skill_type = medachange_action_type(rec, skill_type);
+#endif
     } else {
         switch (bot->chosenAction - 4) {
         case 0:

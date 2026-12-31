@@ -23,7 +23,7 @@ void map_script_update_none(void) {}
 // is the lab intro "Good afternoon!"), finishes once the text window closes.
 void map_script_update_message(void) {
     struct FieldWork *work = &gFieldWork;
-    const u32 *const *tbl;
+    const u32 *PTR32 const *tbl;
 
     switch (work->cmd_step) {
     case 0:
@@ -41,13 +41,13 @@ void map_script_update_message(void) {
         const u32 *port_mod_text_table(int bank);
         int port_mod_text_resolve(int bank, int key);
         if (work->cmd_args[0] < 2)
-            tbl = (const u32 *const *)gTextTable;
+            tbl = (const u32 *PTR32 const *)gTextTable;
         else if (work->cmd_args[0] >= 0xF0) // a mod's lines (platform/pc/port_mod_text.h)
-            tbl = (const u32 *const *)port_mod_text_table(work->cmd_args[0]);
+            tbl = (const u32 *PTR32 const *)port_mod_text_table(work->cmd_args[0]);
         else if (work->cmd_args[0] >= 0xE0) { // a mod script's bank=mod: its numbered line in the language shown
             int bank = work->cmd_args[0] - 0xE0 + 0xF0;
             id = port_mod_text_resolve(bank, id);
-            tbl = id < 0 ? NULL : (const u32 *const *)port_mod_text_table(bank);
+            tbl = id < 0 ? NULL : (const u32 *PTR32 const *)port_mod_text_table(bank);
         } else
             tbl = gTextBankTables[work->cmd_args[0] - 2];
         if (!tbl) { // a line the mod does not have (its file changed under a save): skipped, not a crash
@@ -60,7 +60,7 @@ void map_script_update_message(void) {
     }
 #else
         if (work->cmd_args[0] < 2)
-            tbl = (const u32 *const *)gTextTable;
+            tbl = (const u32 *PTR32 const *)gTextTable;
         else
             tbl = gTextBankTables[work->cmd_args[0] - 2];
         if (message_step_run(0, 0, 0, tbl[(work->cmd_args[1] << 8) | work->cmd_args[2]]))

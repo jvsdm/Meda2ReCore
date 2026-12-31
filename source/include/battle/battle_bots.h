@@ -23,6 +23,22 @@ u32 bot_medachange_toggle(u32 rec);
 void bot_medachange_tick(u32 rec);
 void medachange_cross_icons(u32 rec, u32 mf);
 #define BOT_IN_FORM(rec) (gBattleBots[rec].medachangeTurns != 0)
+#if EXP_MEDACHANGE_DRIVE
+// medachangePending under "medachange": "drive" (1 is also today's rule: the change is the whole action)
+#define MEDACHANGE_WITH_ACTION 1 // the change comes with the chosen action (1-3 of the other side)
+#define MEDACHANGE_PREVIEW 2     // the command menu shows the other side's actions
+#define MEDACHANGE_ACTION_NEXT 3 // changed: its message is on screen, the chosen action follows
+u32 medachange_drive_rule(void);                  // 1: the ruleset's Medachange is paid by the Drive
+u32 bot_on_drives(u32 rec);                       // the part actions of rec's data are the Drives now
+u32 bot_form_drive_mf(u32 rec, u32 action);       // Medaforce Drive action (1-3) costs, in the form or not
+u32 bot_drive_cost(u32 rec, u32 action);          // the same for what action is now: 0 for a normal part
+void medachange_preview(u32 rec, u32 on);         // the other side's actions and targets in rec's data / back
+u32 medachange_commit(u32 rec, u32 action);       // the menu's choice while previewing; 0 when it is not
+u32 medachange_refusal(u32 rec, u32 action);      // 0, or 1 + the gBattleMenuTexts entry that says why not
+u32 medachange_action_type(u32 rec, u32 type);    // skill type of the chosen action (type: the one in the data now)
+#else
+#define bot_on_drives(rec) BOT_IN_FORM(rec)
+#endif
 u32 medachange_pool_take(u32 rec, u32 amount);
 u32 medachange_pool_heal(u32 rec, u32 amount);
 u32 bot_shown_armor(u32 rec, u32 part);

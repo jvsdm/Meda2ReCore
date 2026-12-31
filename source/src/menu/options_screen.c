@@ -85,8 +85,8 @@ static const u8 kControlRows[] = {ROW_ICONS,     ROW_KEY + 0, ROW_KEY + 1, ROW_K
                                   ROW_KEY + 5,   ROW_KEY + 6, ROW_KEY + 7, ROW_KEY + 8, ROW_KEY + 9, ROW_RESET};
 static u8 sModRows[PACKS_MAX + MODS_MAX];
 static struct {
-    const char *name;
-    const u8 *rows;
+    const char *PTR32 name;
+    const u8 *PTR32 rows;
     u8 count;
 } kTabs[] = {{"pco_tab_game", kGameRows, sizeof(kGameRows)},
              {"pco_tab_screen", kScreenRows, sizeof(kScreenRows)},
@@ -98,7 +98,7 @@ static struct {
 
 // the keys in the list's order (A B L R START SELECT, then the pad), as slots of gPortKeys (KEYINPUT order)
 static const u8 kKeyOrder[10] = {0, 1, 9, 8, 3, 2, 6, 7, 5, 4};
-static const char *const kKeyLabels[10] = {"pco_key_a",     "pco_key_b",      "pco_key_l",  "pco_key_r",
+static const char *PTR32 const kKeyLabels[10] = {"pco_key_a",     "pco_key_b",      "pco_key_l",  "pco_key_r",
                                            "pco_key_start", "pco_key_select", "pco_key_up", "pco_key_down",
                                            "pco_key_left",  "pco_key_right"};
 
@@ -119,7 +119,7 @@ static struct {
 #define INK (14 * 16 + 15)       // the message box's ink
 
 static const char *row_label(int row) {
-    static const char *const kLabels[] = {"pco_text_speed", "pco_messages", "pco_time",     "pco_bgm",
+    static const char *PTR32 const kLabels[] = {"pco_text_speed", "pco_messages", "pco_time",     "pco_bgm",
                                           "pco_scene",      "pco_speed",    "pco_hd_text",  "pco_fullscreen",
                                           "pco_scale",      "pco_volume",   "pco_icons",    "pco_lang",
                                           "pco_ruleset",    "pco_msg_font", "pco_msg_size", "pco_wide",       "pco_voxel",
@@ -130,7 +130,7 @@ static const char *row_label(int row) {
 }
 
 static const char *row_desc(int row) {
-    static const char *const kDescs[] = {"pco_text_speed_d", "pco_messages_d", "pco_time_d",       "pco_bgm_d",
+    static const char *PTR32 const kDescs[] = {"pco_text_speed_d", "pco_messages_d", "pco_time_d",       "pco_bgm_d",
                                          "pco_scene_d",      "pco_speed_d",    "pco_hd_text_d",    "pco_fullscreen_d",
                                          "pco_scale_d",      "pco_volume_d",   "pco_icons_d",      "pco_lang_d",
                                          "pco_ruleset_d",    "pco_msg_font_d", "pco_msg_size_d", "pco_wide_d",   "pco_voxel_d",
@@ -156,9 +156,9 @@ static const char *with_number(char *buf, const char *text, const char *sep, int
 
 // The value shown on a row (NULL: none, or a key cap)
 static const char *row_value(int row, char *buf) {
-    static const char *const kSpeeds[] = {"pco_v_normal", "pco_v_fast", "pco_v_faster", "pco_v_instant"};
-    static const char *const kTimes[] = {"pco_v_long", "pco_v_normal", "pco_v_short"};
-    static const char *const kIcons[] = {"pco_v_auto", "pco_v_switch", "pco_v_xbox", "pco_v_ps", "pco_v_keys",
+    static const char *PTR32 const kSpeeds[] = {"pco_v_normal", "pco_v_fast", "pco_v_faster", "pco_v_instant"};
+    static const char *PTR32 const kTimes[] = {"pco_v_long", "pco_v_normal", "pco_v_short"};
+    static const char *PTR32 const kIcons[] = {"pco_v_auto", "pco_v_switch", "pco_v_xbox", "pco_v_ps", "pco_v_keys",
                                          "pco_v_gba"};
     switch (row) {
     case ROW_TEXT_SPEED:

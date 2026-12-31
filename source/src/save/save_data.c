@@ -10,7 +10,7 @@ static s32 write_save_to_eeprom(u16 *src, u32 force);
 // Bare Tinpet ids of a team slot: RAM / tables (MEDAPART_BARE_TINPET + gender) <-> save image (SAVE_TINPET_ID +
 // gender). Other ids pass unchanged.
 static void team_slot_tinpet_ids(struct TeamSlot *slot, u32 from, u32 to) {
-    medapart_id_t *ids[4];
+    medapart_id_t *PTR32 ids[4];
     s32 k;
 
     ids[0] = &slot->head;

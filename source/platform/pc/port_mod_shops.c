@@ -4,11 +4,11 @@
 // "shop" names this shop. A file replaces the game's rows (or goes after them, "game_stock": true); the list scrolls,
 // so the rows are not 4. A row is a bot (the game's, by number or name, or one of the mod's, by key): the shop sells
 // the part the player picked (head, arms, legs) of that bot, at the file's price or the part's.
-#include <dirent.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "third_party/cJSON.h"
+#include "port_os.h"
 #include "port_mod_shops.h"
 #include "port_mods.h"
 #include "port_rulesets.h"
@@ -176,21 +176,21 @@ static int read_shop(const char *mod_dir, const char *file, int id, const char *
 int port_mod_shops_load(const char *mod_dir, const char *mod_id, char *err, int errlen) {
     char path[1200], file[64];
     struct ModShops *m;
-    struct dirent *d;
-    DIR *dir;
+    struct PortDirent *d;
+    PortDir *dir;
     port_mod_shops_drop(mod_id);
     snprintf(path, sizeof(path), "%s/shops", mod_dir);
-    if (!(dir = opendir(path)))
+    if (!(dir = port_opendir(path)))
         return 0;
     if (!(m = mod_of(mod_id))) {
         if (sNMods == MAX_MODS) {
-            closedir(dir);
+            port_closedir(dir);
             return 0;
         }
         m = sMods[sNMods++] = calloc(1, sizeof(struct ModShops));
         snprintf(m->id, sizeof(m->id), "%s", mod_id);
     }
-    while ((d = readdir(dir))) {
+    while ((d = port_readdir(dir))) {
         int id;
         char *text;
         struct Shop *s;
@@ -199,14 +199,14 @@ int port_mod_shops_load(const char *mod_dir, const char *mod_id, char *err, int 
         snprintf(file, sizeof(file), "shops/%.40s", d->d_name);
         if ((id = shop_number(d->d_name)) < 0) {
             snprintf(err, errlen, "%s: the name is the shop, 00 to 255 (\"03.json\", \"120.json\")", file);
-            closedir(dir);
+            port_closedir(dir);
             port_mod_shops_drop(mod_id);
             return -1;
         }
         snprintf(path, sizeof(path), "%s/shops/%s", mod_dir, d->d_name);
         if (!(text = read_file(path))) {
             snprintf(err, errlen, "%s: cannot be read", file);
-            closedir(dir);
+            port_closedir(dir);
             port_mod_shops_drop(mod_id);
             return -1;
         }
@@ -216,7 +216,7 @@ int port_mod_shops_load(const char *mod_dir, const char *mod_id, char *err, int 
                 snprintf(err, errlen, "%s: out of memory", file);
             free(s);
             free(text);
-            closedir(dir);
+            port_closedir(dir);
             port_mod_shops_drop(mod_id);
             return -1;
         }
@@ -226,7 +226,7 @@ int port_mod_shops_load(const char *mod_dir, const char *mod_id, char *err, int 
         free(m->s[id]);
         m->s[id] = s;
     }
-    closedir(dir);
+    port_closedir(dir);
     return 0;
 }
 

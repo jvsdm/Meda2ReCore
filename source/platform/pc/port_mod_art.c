@@ -5,11 +5,11 @@
 // same size as that piece's mold, every colour one of the bot's 16 (its palette, else the base's head colours) or
 // transparent. Read when the mod is, kept as 4bpp tiles; the sprite engine asks port_mods_art (port_mods_apply.c)
 // for them while it loads a part of a mod bot, in place of the mold's.
-#include <dirent.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "port_os.h"
 #include "port_game.h"
 #include "port_mods.h"
 #include "port_png.h"
@@ -33,9 +33,9 @@ static const struct SpriteTileRef *part_list(int k, int bot) {
 static const struct SpriteNodeDesc *mold(const struct SpriteTileRef *e) {
 #if EXP_NAVI_SPRITES
     if (e->navi)
-        return ((const struct SpriteNodeDesc *const *)gNaviSpriteNodeDescs)[e->node];
+        return ((const struct SpriteNodeDesc *PTR32 const *)gNaviSpriteNodeDescs)[e->node];
 #endif
-    return ((const struct SpriteNodeDesc *const *)gMedabotSpriteNodeDescs)[e->node];
+    return ((const struct SpriteNodeDesc *PTR32 const *)gMedabotSpriteNodeDescs)[e->node];
 }
 
 // The piece's size on screen (the engine's "width" is the height: sprite_engine.c, set_oam_sprite_shape_size)
@@ -82,13 +82,13 @@ static int colour_index(const uint8_t *px, const uint16_t *pal) {
 
 int port_mod_art_read(const char *mod_dir, struct PortModBot *b, char *err, int errlen) {
     char dir[1100], path[1400];
-    DIR *d;
-    struct dirent *e;
+    PortDir *d;
+    struct PortDirent *e;
     const uint16_t *pal = NULL;
     snprintf(dir, sizeof(dir), "%s/bots/%s/art", mod_dir, b->key);
-    if (!(d = opendir(dir)))
+    if (!(d = port_opendir(dir)))
         return 0; // no art: the base's pictures
-    while ((e = readdir(d))) {
+    while ((e = port_readdir(d))) {
         const struct SpriteTileRef *list, *piece;
         const struct SpriteNodeDesc *desc;
         const uint16_t *use_pal;
@@ -103,7 +103,7 @@ int port_mod_art_read(const char *mod_dir, struct PortModBot *b, char *err, int 
         len = (int)strlen(name);
         if (len < 5 || strcmp(name + len - 4, ".png")) {
             snprintf(err, errlen, "bots/%s/art/%s: not a .png", b->key, name);
-            closedir(d);
+            port_closedir(d);
             return -1;
         }
         form = !strncmp(name, "form_", 5); // form_<part>_<n>.png: a piece of the Medachange form
@@ -120,18 +120,18 @@ int port_mod_art_read(const char *mod_dir, struct PortModBot *b, char *err, int 
         if (k == 4) {
             snprintf(err, errlen, "bots/%s/art/%s: the name is <part>_<n>.png or form_<part>_<n>.png (head, right_arm, "
                      "left_arm, legs)", b->key, name);
-            closedir(d);
+            port_closedir(d);
             return -1;
         }
         if (form && !b->form) {
             snprintf(err, errlen, "bots/%s/art/%s: a picture of the form, but the bot has no medachange", b->key, name);
-            closedir(d);
+            port_closedir(d);
             return -1;
         }
         list = part_list(k, form ? MEDACHANGE_FORM_ID(b->form) : b->base);
         if (form && !list[0].node) {
             snprintf(err, errlen, "bots/%s/art/%s: form %d's picture is the Navi pack's, and it is off", b->key, name, b->form);
-            closedir(d);
+            port_closedir(d);
             return -1;
         }
         for (count = 0; list[count].node; count++)
@@ -139,7 +139,7 @@ int port_mod_art_read(const char *mod_dir, struct PortModBot *b, char *err, int 
         if (n >= count) {
             snprintf(err, errlen, "bots/%s/art/%s: the %s's %s has %d piece%s (0-%d)", b->key, name, form ? "form" : "base", kParts[k], count,
                      count == 1 ? "" : "s", count - 1);
-            closedir(d);
+            port_closedir(d);
             return -1;
         }
         piece = &list[n];
@@ -147,32 +147,32 @@ int port_mod_art_read(const char *mod_dir, struct PortModBot *b, char *err, int 
         piece_size(desc, &w, &h);
         if (desc->bpp) {
             snprintf(err, errlen, "bots/%s/art/%s: that piece is 256 colours; only 16-colour pieces take art", b->key, name);
-            closedir(d);
+            port_closedir(d);
             return -1;
         }
         if (form) // the form keeps its own colours: those of its part's list (or of its legs')
             use_pal = list_palette(list) ? list_palette(list) : list_palette(part_list(3, MEDACHANGE_FORM_ID(b->form)));
         else if (!pal && !(pal = art_palette(b))) {
             snprintf(err, errlen, "bots/%s.json: give the bot a palette to draw its own art", b->key);
-            closedir(d);
+            port_closedir(d);
             return -1;
         } else
             use_pal = pal;
         if (!use_pal) {
             snprintf(err, errlen, "bots/%s/art/%s: the piece has no colours to draw in", b->key, name);
-            closedir(d);
+            port_closedir(d);
             return -1;
         }
         snprintf(path, sizeof(path), "%s/%s", dir, name);
         if (port_png_load(path, &im, perr, sizeof(perr))) {
             snprintf(err, errlen, "bots/%s/art/%s: %s", b->key, name, perr);
-            closedir(d);
+            port_closedir(d);
             return -1;
         }
         if (im.w != w || im.h != h) {
             snprintf(err, errlen, "bots/%s/art/%s: must be %dx%d (the piece's size), is %dx%d", b->key, name, w, h, im.w, im.h);
             port_png_free(&im);
-            closedir(d);
+            port_closedir(d);
             return -1;
         }
         tiles = calloc(1, (size_t)(w * h / 2));
@@ -185,7 +185,7 @@ int port_mod_art_read(const char *mod_dir, struct PortModBot *b, char *err, int 
                              b->key, name, x, y, px[0], px[1], px[2], form ? "form" : "bot");
                     free(tiles);
                     port_png_free(&im);
-                    closedir(d);
+                    port_closedir(d);
                     return -1;
                 }
                 o = ((y / 8) * (w / 8) + x / 8) * 32 + (y % 8) * 4 + (x % 8) / 2;
@@ -199,7 +199,7 @@ int port_mod_art_read(const char *mod_dir, struct PortModBot *b, char *err, int 
         store_size[piece->node] = (uint16_t)(w * h / 2);
         b->art_count++;
     }
-    closedir(d);
+    port_closedir(d);
     return 0;
 }
 

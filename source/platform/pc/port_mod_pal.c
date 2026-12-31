@@ -25,7 +25,7 @@ struct SprPal {
 };
 
 static struct SprPal sSpr[NSPR];
-const uint16_t *gPortObjPal[128]; // per OAM entry (oam.c), NULL: the bank's colours
+const uint16_t *PTR32 gPortObjPal[128]; // per OAM entry (oam.c), NULL: the bank's colours
 
 static struct {
     uint16_t colour;

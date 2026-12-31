@@ -19,8 +19,8 @@
 // tables and list slots). One needs "names" and either "like": N (a game Medal 0-29 whose record, Medaforces,
 // pictures and icon it starts from; its own fields go over them) or all of attribute, aim, compatibility, forms,
 // skills and medaforce with its form 0 picture and icon. Their pictures are packed apart (not in the 30's slots).
+#include "port_os.h"
 #include "port_png.h"
-#include <dirent.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -33,7 +33,7 @@ int port_ui_lang_find(const char *code); // port_text.c
 extern const unsigned char gMedalRecords[][16];
 extern const unsigned char gMedalMedaforceIds[];
 extern const unsigned int gMedalNames[];
-extern const unsigned char *const gMedalSpriteGfx[][5];
+extern const unsigned char *PTR32 const gMedalSpriteGfx[][5];
 extern const unsigned char gMedalIconTiles[];
 extern const unsigned short gMedalsListBgPalette[];
 void port_medal_set_name(unsigned int id, const unsigned char *name); // port_medals_wide.c
@@ -120,7 +120,7 @@ static struct ModMedals *sApplied;
 static uint8_t sRecords[PORT_MOD_MEDALS][16], sForces[PORT_MOD_MEDALS][3]; // the image's, while a mod is applied
 static uint32_t sNames[PORT_MOD_MEDALS];                                    // the name slots as the game text left them
 static uint8_t sNamed[PORT_MOD_MEDALS];
-static const unsigned char *sGfx[PORT_MOD_MEDALS][5];      // the image's picture pointers, while a mod is applied
+static const unsigned char *PTR32 sGfx[PORT_MOD_MEDALS][5];      // the image's picture pointers, while a mod is applied
 static uint8_t sIcons[PORT_MOD_MEDALS][ICON_BYTES];
 
 // The game's record and pictures of Medal id, whatever mod is applied now
@@ -454,21 +454,21 @@ static int check_forms(struct ModMedals *m, const char *mod_id, char *err, int e
 int port_mod_medals_load(const char *mod_dir, const char *mod_id, char *err, int errlen) {
     char path[1200], file[64];
     struct ModMedals *m;
-    struct dirent *d;
-    DIR *dir;
+    struct PortDirent *d;
+    PortDir *dir;
     port_mod_medals_drop(mod_id);
     snprintf(path, sizeof(path), "%s/medals", mod_dir);
-    if (!(dir = opendir(path)))
+    if (!(dir = port_opendir(path)))
         return 0;
     if (!(m = mod_of(mod_id))) {
         if (sNMods == MAX_MODS) {
-            closedir(dir);
+            port_closedir(dir);
             return 0;
         }
         m = sMods[sNMods++] = calloc(1, sizeof(struct ModMedals));
         snprintf(m->id, sizeof(m->id), "%s", mod_id);
     }
-    while ((d = readdir(dir))) {
+    while ((d = port_readdir(dir))) {
         int id;
         char *text;
         if (d->d_name[0] == '.' || !strstr(d->d_name, ".json") || strstr(d->d_name, ".png"))
@@ -477,28 +477,28 @@ int port_mod_medals_load(const char *mod_dir, const char *mod_id, char *err, int
         if ((id = medal_number(d->d_name)) < 0 || id >= PORT_MOD_MEDALS) {
             snprintf(err, errlen, "%s: the name is a Medal, 000 to %03d (\"001.json\": Kabuto; 030 on: new ones)",
                      file, PORT_MOD_MEDALS - 1);
-            closedir(dir);
+            port_closedir(dir);
             port_mod_medals_drop(mod_id);
             return -1;
         }
         snprintf(path, sizeof(path), "%s/medals/%s", mod_dir, d->d_name);
         if (!(text = read_file(path))) {
             snprintf(err, errlen, "%s: cannot be read", file);
-            closedir(dir);
+            port_closedir(dir);
             port_mod_medals_drop(mod_id);
             return -1;
         }
         if (read_medal(file, text, id, &m->m[id], err, errlen)) {
             free(text);
-            closedir(dir);
+            port_closedir(dir);
             port_mod_medals_drop(mod_id);
             return -1;
         }
         free(text);
         m->count++;
     }
-    rewinddir(dir); // then the pictures (a Medal may bring pictures and no .json)
-    while ((d = readdir(dir))) {
+    port_rewinddir(dir); // then the pictures (a Medal may bring pictures and no .json)
+    while ((d = port_readdir(dir))) {
         int id, form;
         size_t len = strlen(d->d_name);
         if (d->d_name[0] == '.' || len < 4 || strcmp(d->d_name + len - 4, ".png"))
@@ -506,7 +506,7 @@ int port_mod_medals_load(const char *mod_dir, const char *mod_id, char *err, int
         if ((form = picture_name(d->d_name, &id)) == -2 || id >= PORT_MOD_MEDALS) {
             snprintf(err, errlen, "medals/%.40s: a picture is NNN_F.png (form F 0-4, 64x64) or NNN_icon.png (16x16), "
                      "NNN 000-%03d", d->d_name, PORT_MOD_MEDALS - 1);
-            closedir(dir);
+            port_closedir(dir);
             port_mod_medals_drop(mod_id);
             return -1;
         }
@@ -515,12 +515,12 @@ int port_mod_medals_load(const char *mod_dir, const char *mod_id, char *err, int
             m->count++;
         }
         if (read_picture(mod_dir, d->d_name, form, &m->m[id], err, errlen)) {
-            closedir(dir);
+            port_closedir(dir);
             port_mod_medals_drop(mod_id);
             return -1;
         }
     }
-    closedir(dir);
+    port_closedir(dir);
     return check_forms(m, mod_id, err, errlen);
 }
 
@@ -685,7 +685,7 @@ void port_mod_medals_apply(const char *ruleset) {
         if (!md->used)
             continue;
         if (i >= PORT_GAME_MEDALS) { // a new Medal starts from its "like" (else nothing: its file has every field)
-            const unsigned char **gfx = (const unsigned char **)(uintptr_t)gMedalSpriteGfx;
+            const unsigned char *PTR32 *gfx = (const unsigned char *PTR32 *)(uintptr_t)gMedalSpriteGfx;
             memset(r, 0, 16);
             memset(mf + 3 * i, 0, 3);
             if (md->like >= 0) { // the game's Medal (sRecords ...: as before this mod's files went over them)
@@ -715,11 +715,11 @@ void port_mod_medals_apply(const char *ruleset) {
             if (md->art[k] && i >= PORT_GAME_MEDALS) { // packed apart: the region's slots are the game 30's
                 if (!md->le[k] && (md->le[k] = malloc(ART_SLOT)))
                     put_le(md->le[k], md->art[k], ART_BYTES);
-                ((const unsigned char **)(uintptr_t)gMedalSpriteGfx)[i * 5 + k] = md->le[k];
+                ((const unsigned char *PTR32 *)(uintptr_t)gMedalSpriteGfx)[i * 5 + k] = md->le[k];
             } else if (md->art[k]) {
                 uint32_t at = ART_AT + (uint32_t)(i * 5 + k) * ART_SLOT;
                 put_le((uint8_t *)(uintptr_t)at, md->art[k], ART_BYTES);
-                ((const unsigned char **)(uintptr_t)gMedalSpriteGfx)[i * 5 + k] = (const unsigned char *)(uintptr_t)at;
+                ((const unsigned char *PTR32 *)(uintptr_t)gMedalSpriteGfx)[i * 5 + k] = (const unsigned char *)(uintptr_t)at;
             }
         if (md->icon) {
             memcpy((uint8_t *)(uintptr_t)gMedalIconTiles + i * ICON_BYTES, md->icon, ICON_BYTES);

@@ -3,6 +3,7 @@
 #ifndef GUARD_PORT_MODS_H
 #define GUARD_PORT_MODS_H
 
+#include "ptr32.h"
 #include <stdint.h>
 
 #define PORT_MOD_LANGS 64     // languages of a name: 0 en-US, 1 pt-BR, 2 es, 3 ja, then the mods' others as they are read
@@ -40,6 +41,7 @@ struct PortModBot {
     int form;                                     // Medachange: the game's form (1-53) it borrows the picture of, 0 none
     uint8_t form_legs[6];                         // the form's legs (gNaviFormLegs row) under the mod's fields
     uint8_t drives[3][11];                        // Drives A, B, C (gNaviDrives rows) under the mod's fields
+    uint8_t drive_mf[3];                          // medachange.drives.<d>.mf: Medaforce it costs (0-80); unset = the form's
     uint8_t anim_set[4], anim[4];                 // parts.<p>.anim: the move it plays (gPartAnimSkill); unset = base's
     char anim_name[4][32];                        // ... by the mod's anim/seq name (resolved once the moves are read)
     char drive_anim_name[3][32];                  // medachange.drives.<d>.anim by name
@@ -50,6 +52,9 @@ struct PortModBot {
 const uint8_t *port_mods_form_legs(uint32_t legs_id);
 const uint8_t *port_mods_form_drive(uint32_t legs_id, uint32_t k);
 int port_mods_has_form(uint32_t legs_id);
+const uint8_t *port_mods_form_mf(uint32_t legs_id); // its Drives' Medaforce costs (3), NULL as above
+#define PORT_FORM_COUNT 53
+extern const uint8_t gPortDriveMf[PORT_FORM_COUNT][3]; // the game's forms' (port_medachange.c)
 // The bot id of a mod bot by key in this run (its slot), -1 none (port_mods_apply.c)
 int port_mods_slot_of(const char *key);
 // The battle draws a Medachange form (part id form_id) for the bot whose legs are legs_id (battle_hud.c): the mod
@@ -144,6 +149,7 @@ struct PortModRuleset {
     char *name[PORT_MOD_LANGS], *desc[PORT_MOD_LANGS]; // UTF-8; NULL = the en-US one
     int nbots, bots[PORT_MOD_RULESET_BOTS];            // gPortPlanAll keys: every group of each key is added
     int medalia;                  // "medalia": true (port_medalia.h)
+    int medachange_drive;         // "medachange": "drive": paid by the Drive (port_medachange.c)
     struct PortModStart start;
 };
 
@@ -238,7 +244,7 @@ void port_mods_bot_sprites(uint32_t sprite, uint32_t head, uint32_t rarm, uint32
 const uint16_t *port_mods_sprite_pal_of(uint32_t sprite); // oam.c: the colours a sprite entry is drawn with, or NULL
 void port_mods_obj_blend(uint16_t colour, uint32_t amount, uint16_t mask); // an OBJ fade (palette_blend.c)
 uint16_t port_mods_obj_colour(const uint16_t *pal, int bank, int idx); // port_ppu.c: colour idx, faded as the bank
-extern const uint16_t *gPortObjPal[128];
+extern const uint16_t *PTR32 gPortObjPal[128];
 
 // ---------------------------------------------------------------- shops and random encounters (port_mods_apply.c)
 int port_mods_shop(int shop_id, uint16_t *ids, int max); // the mod bots shop shop_id sells, in slot order

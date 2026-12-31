@@ -25,7 +25,8 @@ def package(tree, dst):
     bn = tree / "build_native"
     dst.mkdir(parents=True)
     for f in ("medabots.exe", "SDL2.dll", "funcs.txt", "native.txt"):
-        shutil.copy(bn / f, dst / f)
+        if f != "SDL2.dll" or sys.platform == "win32":   # on Linux the exe finds the system's SDL2
+            shutil.copy(bn / f, dst / f)
     shutil.copytree(bn / "patches", dst / "patches")
     (dst / "portable.txt").write_text("")
     return dst / "medabots.exe"
@@ -42,7 +43,8 @@ def run(exe, script_lines, frames=60, tmp=None):
 
 
 def pixels(p):
-    return list(Image.open(p).convert("RGB").get_flattened_data())
+    im = Image.open(p).convert("RGB")
+    return list(getattr(im, "get_flattened_data", im.getdata)())   # getdata: Pillow before 12
 
 
 def main(tree, shots=None):

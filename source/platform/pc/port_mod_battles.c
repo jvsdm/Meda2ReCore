@@ -5,11 +5,11 @@
 // ids (the low byte; byte 11 is the high byte of a wide id, the same for the 4), the Medal, its level, the AI's
 // rotation (4 bytes, 2 entries each) and its length. A mod's file is read once at start; the bytes are made when the
 // battle starts, so a bot of the mod gets the slot the open save gave it.
-#include <dirent.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "third_party/cJSON.h"
+#include "port_os.h"
 #include "port_mod_battles.h"
 #include "port_mods.h"
 #include "port_mod_text.h"
@@ -410,21 +410,21 @@ static int read_battle(const char *mod_dir, const char *file, int id, const char
 int port_mod_battles_load(const char *mod_dir, const char *mod_id, char *err, int errlen) {
     char path[1200], file[64];
     struct ModBattles *m;
-    struct dirent *d;
-    DIR *dir;
+    struct PortDirent *d;
+    PortDir *dir;
     port_mod_battles_drop(mod_id);
     snprintf(path, sizeof(path), "%s/battles", mod_dir);
-    if (!(dir = opendir(path)))
+    if (!(dir = port_opendir(path)))
         return 0;
     if (!(m = mod_of(mod_id))) {
         if (sNMods == MAX_MODS) {
-            closedir(dir);
+            port_closedir(dir);
             return 0;
         }
         m = sMods[sNMods++] = calloc(1, sizeof(struct ModBattles));
         snprintf(m->id, sizeof(m->id), "%s", mod_id);
     }
-    while ((d = readdir(dir))) {
+    while ((d = port_readdir(dir))) {
         int id;
         char *text;
         if (d->d_name[0] == '.' || !strstr(d->d_name, ".json"))
@@ -432,14 +432,14 @@ int port_mod_battles_load(const char *mod_dir, const char *mod_id, char *err, in
         snprintf(file, sizeof(file), "battles/%.40s", d->d_name);
         if ((id = battle_number(d->d_name)) < 0) {
             snprintf(err, errlen, "%s: the name is the battle, 000 to 65535 (\"012.json\", \"1200.json\")", file);
-            closedir(dir);
+            port_closedir(dir);
             port_mod_battles_drop(mod_id);
             return -1;
         }
         snprintf(path, sizeof(path), "%s/battles/%s", mod_dir, d->d_name);
         if (!(text = read_file(path))) {
             snprintf(err, errlen, "%s: cannot be read", file);
-            closedir(dir);
+            port_closedir(dir);
             port_mod_battles_drop(mod_id);
             return -1;
         }
@@ -448,7 +448,7 @@ int port_mod_battles_load(const char *mod_dir, const char *mod_id, char *err, in
             struct Battle *nb = realloc(m->b, (size_t)cap * sizeof(*nb));
             if (!nb) {
                 free(text);
-                closedir(dir);
+                port_closedir(dir);
                 port_mod_battles_drop(mod_id);
                 snprintf(err, errlen, "%s: out of memory", file);
                 return -1;
@@ -457,14 +457,14 @@ int port_mod_battles_load(const char *mod_dir, const char *mod_id, char *err, in
         }
         if (read_battle(mod_dir, file, id, text, &m->b[m->count], err, errlen)) {
             free(text);
-            closedir(dir);
+            port_closedir(dir);
             port_mod_battles_drop(mod_id);
             return -1;
         }
         free(text);
         m->count++;
     }
-    closedir(dir);
+    port_closedir(dir);
     return 0;
 }
 

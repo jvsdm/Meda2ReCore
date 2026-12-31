@@ -138,7 +138,7 @@ void script_op_end_action(void) {
 void script_op_skip_to_label(void) {
     vu8 found = 0;
     struct BattleWork *battle;
-    const u8 *const *tbl;
+    const u8 *PTR32 const *tbl;
     const u8 *script;
 
     battle_script_load_operands();
@@ -161,7 +161,7 @@ void script_op_skip_to_label(void) {
 void script_op_branch_on_result(void) {
     vu8 found = 0;
     struct BattleWork *battle;
-    const u8 *const *tbl;
+    const u8 *PTR32 const *tbl;
     const u8 *script;
 
     battle_script_load_operands();
@@ -457,6 +457,12 @@ void script_op_skill_anim_start(void) {
         gBattleWork.animSkill = gBattleBots[gBattleWork.actor].medaforce[0] + 0x50;
     gSpriteEntries[1].work[SEQ_SPR_STATE] = 1;
     gSpriteEntries[2].work[SEQ_SPR_STATE] = 1;
+#ifdef PORTABLE
+    {
+        void port_form_event(int what, int arg); // platform/pc/port_form_anim.c
+        port_form_event(0, 0);
+    }
+#endif
     battle_script_advance();
 }
 
@@ -468,6 +474,13 @@ void script_op_skill_anim_run(void) {
     init_battle_scene_backgrounds();
     gBattleWork.closeupLeftPoseDone = closeup_left_pose_step();
     gBattleWork.closeupRightPoseDone = closeup_right_pose_step();
+#ifdef PORTABLE
+    { // a Medachange first, then the attack
+        u32 port_form_prelude(void); // platform/pc/port_form_anim.c
+        if (port_form_prelude())
+            return;
+    }
+#endif
     gBattleWork.stepDone = 0;
     battle_sequence_update();
     if (gBattleWork.stepDone) {

@@ -331,7 +331,7 @@ moved:
 
 // Starts the SELECT reorder: shows the swap marker (sprite 0x54) on the cursor item and remembers it in swap_from.
 void item_menu_start_swap(void) {
-    struct MenuWork **pw = &gMenuWork;
+    struct MenuWork *PTR32 *pw = &gMenuWork;
     item_menu_set_cursor_pos(&gSpriteEntries[0x54]);
     gSpriteEntries[0x54].flags |= SPRITE_FLAG_VISIBLE;
     gSpriteEntries[0x54].x++;

@@ -10,12 +10,10 @@
 #include <string.h>
 #include <time.h>
 #include <sys/stat.h>
-#ifdef _WIN32
-#include <direct.h>
-#endif
 
 #include "port_game.h"
 #include "port.h"
+#include "port_os.h"
 #include "port_rulesets.h"
 #include "port_mods.h"
 #include "port_mod_medals.h"
@@ -266,11 +264,7 @@ static void make_dir(const char *dir) {
     memcpy(tmp, dir, n + 1);
     if (tmp[n - 1] == '/' || tmp[n - 1] == '\\')
         tmp[n - 1] = 0;
-#ifdef _WIN32
-    _mkdir(tmp);
-#else
-    mkdir(tmp, 0755);
-#endif
+    port_os_mkdir(tmp);
 }
 
 static int copy_file(const char *from, const char *to) {

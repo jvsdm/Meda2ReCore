@@ -21,14 +21,14 @@ _Static_assert(PORT_MOD_MEDALS == MEDALS_MAX, "port_mod_medals.h and constants/m
 struct MedalData gMedals[MEDALS_MAX];
 u8 gMedalRecords[MEDALS_MAX][16];
 u8 gMedalMedaforceIds[MEDALS_MAX * 3];
-const u8 *gMedalSpriteGfx[MEDALS_MAX][5];
+const u8 *PTR32 gMedalSpriteGfx[MEDALS_MAX][5];
 u8 gMedalIconTiles[MEDALS_MAX * 0x80];
 u16 gCurrentMedalSlot;                                  // the image's is a byte
 u16 gMedalShownSlot, gMedalShownMedal, gMedalLevelUpSlot; // see variables.h (MEDAL_SHOWN_ID ...)
 
 extern const u32 gMedalNames[]; // the image's (by the game's id; +0x20: "Rokusho" / "Metabee")
 extern const u8 gPortRom_gMedalRecords[], gPortRom_gMedalMedaforceIds[], gPortRom_gMedalIconTiles[];
-extern const u8 *const gPortRom_gMedalSpriteGfx[][5];
+extern const u8 *PTR32 const gPortRom_gMedalSpriteGfx[][5];
 
 static const u8 *sNames[MEDALS_MAX]; // a mod's Medal's name (its kind on the screens), the game codes, 0xFE-ended
 static const u8 kNoName[] = {0xFE};

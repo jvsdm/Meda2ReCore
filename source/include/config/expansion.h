@@ -113,6 +113,17 @@
 #endif
 #endif
 
+// Medachange paid by the Drive: a mod's ruleset turns it on ("medachange": "drive"; platform/pc/port_medachange.c). The
+// change is free and comes in the same action as a Drive, which has its own Medaforce cost.
+// Spec: docs/superpowers/specs/2026-12-29-medachange-drive-mf-design.md. PC only; needs EXP_MEDACHANGE.
+#ifndef EXP_MEDACHANGE_DRIVE
+#if defined(PORTABLE) && EXP_MEDACHANGE && EXP_NAVI_EFFECTS
+#define EXP_MEDACHANGE_DRIVE 1
+#else
+#define EXP_MEDACHANGE_DRIVE 0
+#endif
+#endif
+
 // The Silver Locket is not left blocked after a Partsun Rally quest (field/vehicle_menu.c, locket_quest_running).
 #ifndef EXP_LOCKET_FIX
 #ifdef PORTABLE

@@ -95,7 +95,7 @@ void area_load_sprite_sheets(void) {
 void fill_sprite_sheets(s32 sheet_code) {
     s32 i;
     u8 *dst;
-    const u8 *const *tbl;
+    const u8 *PTR32 const *tbl;
     s32 sheet_id = resolve_sprite_sheet_id(sheet_code);
 
     tbl = gFieldSpriteTiles;

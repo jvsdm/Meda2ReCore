@@ -1003,7 +1003,7 @@ static void medabots_screen_init_bot_sprite(void) {
     fill = 0;
     CpuFastSet(&fill, (void *)SPRITE_WORK_ADDR, 0x01000426);
     gMedabotSpriteSlots = (struct MedabotSpriteSlot *)slots;
-    init_sprite_tree(obj, (u8 *)gSpriteWork, (struct SpriteNodeDesc **)gMedabotSpriteNodeDescs,
+    init_sprite_tree(obj, (u8 *)gSpriteWork, (struct SpriteNodeDesc *PTR32 *)gMedabotSpriteNodeDescs,
                      (struct SpriteNodeOam *)oam_buf);
     obj->oams = (struct SpriteNodeOam *)oam_buf;
     if (gGameWork.detailBot)
@@ -1483,7 +1483,7 @@ static void medabot_detail_init_bot_sprite(void) {
     fill = 0;
     CpuFastSet(&fill, (void *)SPRITE_WORK_ADDR, 0x01000426);
     gMedabotSpriteSlots = (struct MedabotSpriteSlot *)slots;
-    init_sprite_tree(obj, (u8 *)gSpriteWork, (struct SpriteNodeDesc **)gMedabotSpriteNodeDescs,
+    init_sprite_tree(obj, (u8 *)gSpriteWork, (struct SpriteNodeDesc *PTR32 *)gMedabotSpriteNodeDescs,
                      (struct SpriteNodeOam *)oam_buf);
     obj->oams = (struct SpriteNodeOam *)oam_buf;
     if (gGameWork.detailBot)

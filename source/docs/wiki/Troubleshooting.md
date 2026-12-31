@@ -6,7 +6,7 @@ the Expanded) is refused: use a clean dump of your cartridge.
 
 **It asks for the ROM every time.**
 The data folder is changing between runs. Check that `portable.txt` was not added or removed, and that the game
-can write to `%APPDATA%\Meda2 ReCore` (or to its own folder, with `portable.txt`).
+can write to `%APPDATA%\Meda2 ReCore`, on Linux `~/.local/share/Meda2 ReCore` (or to its own folder, with `portable.txt`).
 
 **It asked for the ROM again after an update.**
 Normal: a new version that changes the game prepares it once more. Your saves are kept.

@@ -134,6 +134,11 @@ void part_select_draw_skill_type(void) {
 
     disable_sprites(0x2D, 13);
     k = gBattleWork.partCursor;
+#if EXP_MEDACHANGE_DRIVE
+    if (medachange_refusal(gBattleWork.commandBot, k))
+        copy_bytes_short(gBattleMenuTexts[medachange_refusal(gBattleWork.commandBot, k) - 1], gGameWork.textBuf, 14);
+    else
+#endif
     if (k == 0)
         fill_text_blank(gGameWork.textBuf, 13);
     else if (k >= 0) {
@@ -161,6 +166,12 @@ void part_select_blink_status(void) {
     u32 show = 0;
     s32 k = gBattleWork.partCursor;
 
+#if EXP_MEDACHANGE_DRIVE
+    if (medachange_refusal(gBattleWork.commandBot, k)) {
+        copy_bytes_short(gBattleMenuTexts[medachange_refusal(gBattleWork.commandBot, k) - 1], gGameWork.textBuf, 14);
+        show = 1;
+    } else
+#endif
     if (k == 0)
         ;
     else if (k >= 0) {
@@ -208,8 +219,46 @@ void part_select_init_cursor(void) {
     u8 cursor = gBattleBots[gBattleWork.commandBot].chosenAction;
     if (cursor > 3)
         cursor = 0;
+#if EXP_MEDACHANGE_DRIVE
+    // Charge MF is not among the choices that come with a change: the first that is
+    if (cursor == 0 && gBattleBots[gBattleWork.commandBot].medachangePending == MEDACHANGE_PREVIEW)
+        for (cursor = 1; cursor < 3 && medachange_refusal(gBattleWork.commandBot, cursor); cursor++)
+            ;
+#endif
     gBattleWork.partCursor = cursor;
 }
+
+#if EXP_MEDACHANGE_DRIVE
+u32 part_select_refused(void) {
+    u32 rec = gBattleWork.commandBot, action = gBattleWork.partCursor;
+
+    if (!medachange_refusal(rec, action))
+        return 0;
+    navi_log("medachange bot %d refused in the menu, action %d: gauge %d of %d", rec, action,
+             gBattleBots[rec].medaforceGauge, bot_drive_cost(rec, action));
+    return 1;
+}
+
+// As mf_menu_draw_cost_bar: the tiles of the gauge that would go blink, and the number is the cost.
+void part_select_draw_cost(u32 on) {
+    u32 rec = gBattleWork.commandBot;
+    u32 cost = on ? bot_drive_cost(rec, gBattleWork.partCursor) : 0;
+    u32 gauge = gBattleBots[rec].medaforceGauge;
+    u32 i;
+
+    if (!medachange_drive_rule())
+        return;
+    vram_fill_tilemap_rect(8, 1, 1, 0x11, REG_BG0CNT, 0);
+    if (cost == 0) {
+        draw_medaforce_gauge_value(rec);
+        return;
+    }
+    for (i = (gauge - cost + 9) / 10; cost <= gauge && i < gauge / 10; i++)
+        draw_tile_block(1, 1, i + 1, 0x11, REG_BG0CNT, gGameWork.stepCounter & 4 ? 0xC208 : 0xB208);
+    vram_fill_tilemap_rect(5, 1, 4, 0x12, REG_BG1CNT, 0);
+    draw_number_bgcnt(cost, 4, 0x12, 2, REG_BG1CNT, 0xD220);
+}
+#endif
 
 void part_select_draw_head_uses(void) {
     if (gBattleWork.partCursor == 1) {

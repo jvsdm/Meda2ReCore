@@ -1,14 +1,12 @@
 // Packs: the Shingata / Navi content rebuilt from the player's own ROM (port_packs.h). Self-contained (its own LZ77
 // and Malias code, as tools/native/pack_recipe.py and ../Medabots/tools/codecs_gba.py, mini_palette.py): an import
 // runs on the first-run screen, before the game image is loaded.
-#define _WIN32_WINNT 0x0601
-#include <windows.h>
-#include <commdlg.h>
-#include <direct.h>
+#include <SDL2/SDL.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "port_os.h"
 #include "port_packs.h"
 
 extern uint32_t gPortImageSize;               // port_mem.c: the game image's bytes
@@ -23,7 +21,7 @@ static uint32_t sImageCrc;
 static struct {
     char id[16];
     int known, present;
-    int added, off; // its file in the data folder; turned off on the MODS tab (packs\<id>.off: not applied)
+    int added, off; // its file in the data folder; turned off on the MODS tab (packs/<id>.off: not applied)
 } sPack[MAX_PACKS];
 static int sPackN;
 
@@ -272,7 +270,7 @@ static int replay(const uint8_t *rc, size_t rn, const uint8_t *rom, size_t len, 
         at += op_size(kind);
     }
     fclose(f);
-    return MoveFileExA(tmp, out_path, MOVEFILE_REPLACE_EXISTING) != 0;
+    return port_os_replace(tmp, out_path);
 bad:
     fclose(f);
     remove(tmp);
@@ -280,11 +278,11 @@ bad:
 }
 
 static void pack_path(const char *id, char *out, size_t n) {
-    snprintf(out, n, "%spacks\\%s.bin", port_data_dir(), id);
+    snprintf(out, n, "%spacks/%s.bin", port_data_dir(), id);
 }
 
 static void off_path(const char *id, char *out, size_t n) {
-    snprintf(out, n, "%spacks\\%s.off", port_data_dir(), id);
+    snprintf(out, n, "%spacks/%s.off", port_data_dir(), id);
 }
 
 static int file_there(const char *path) {
@@ -294,10 +292,15 @@ static int file_there(const char *path) {
     return f != NULL;
 }
 
+static int is_recipe(const char *name) {
+    size_t n = strlen(name);
+    return n > 4 && !SDL_strcasecmp(name + n - 4, ".rcp");
+}
+
 int port_pack_import(const uint8_t *rom, size_t len, char *pack, size_t pn, const char **why) {
-    char pattern[1100], dir[1100];
-    WIN32_FIND_DATAA fd;
-    HANDLE h;
+    char dir[1100];
+    PortDir *d;
+    struct PortDirent *e;
     uint32_t crc;
     int ok = 0;
     *why = "pfr_err_read";
@@ -305,24 +308,25 @@ int port_pack_import(const uint8_t *rom, size_t len, char *pack, size_t pn, cons
         return 0;
     crc = port_crc32(rom, len);
     *why = "pfr_err_pack_rom";
-    snprintf(pattern, sizeof(pattern), "%spacks\\*.rcp", port_exe_dir());
-    h = FindFirstFileA(pattern, &fd);
-    if (h == INVALID_HANDLE_VALUE)
+    snprintf(dir, sizeof(dir), "%spacks", port_exe_dir());
+    if (!(d = port_opendir(dir)))
         return 0;
-    do {
+    while ((e = port_readdir(d)) != NULL) {
         char path[1200], out[1200], id[16];
         size_t rn;
         uint8_t *rc;
-        const char *dot = strchr(fd.cFileName, '.');
-        snprintf(path, sizeof(path), "%spacks\\%s", port_exe_dir(), fd.cFileName);
+        const char *dot = strchr(e->d_name, '.');
+        if (!is_recipe(e->d_name))
+            continue;
+        snprintf(path, sizeof(path), "%spacks/%s", port_exe_dir(), e->d_name);
         rc = read_all(path, &rn);
         if (!rc || rn < 16 || memcmp(rc, "MBRCP1", 6) || le32(rc + 8) != crc || !dot) {
             free(rc);
             continue;
         }
-        snprintf(id, sizeof(id), "%.*s", (int)(dot - fd.cFileName), fd.cFileName);
+        snprintf(id, sizeof(id), "%.*s", (int)(dot - e->d_name), e->d_name);
         snprintf(dir, sizeof(dir), "%spacks", port_data_dir());
-        _mkdir(dir);
+        port_os_mkdir(dir);
         pack_path(id, out, sizeof(out));
         ok = replay(rc, rn, rom, len, out);
         free(rc);
@@ -331,8 +335,8 @@ int port_pack_import(const uint8_t *rom, size_t len, char *pack, size_t pn, cons
         else
             *why = "pfr_err_write";
         break;
-    } while (FindNextFileA(h, &fd));
-    FindClose(h);
+    }
+    port_closedir(d);
     return ok;
 }
 
@@ -348,18 +352,21 @@ static int find_pack(const char *id) {
 
 // The first ops of a recipe of id: their places hold something (the content is in the image).
 static int probe(const char *id) {
-    char pattern[1100], path[1200];
-    WIN32_FIND_DATAA fd;
-    HANDLE h;
-    size_t rn, at = 16;
+    char dir[1100], path[1200] = "";
+    PortDir *d;
+    struct PortDirent *e;
+    size_t rn, at = 16, il = strlen(id);
     uint8_t *rc;
     uint32_t count, k, filled = 0, seen = 0;
-    snprintf(pattern, sizeof(pattern), "%spacks\\%s.*.rcp", port_exe_dir(), id);
-    h = FindFirstFileA(pattern, &fd);
-    if (h == INVALID_HANDLE_VALUE)
+    snprintf(dir, sizeof(dir), "%spacks", port_exe_dir());
+    if ((d = port_opendir(dir)) != NULL) {
+        while (!path[0] && (e = port_readdir(d)) != NULL)
+            if (!SDL_strncasecmp(e->d_name, id, il) && e->d_name[il] == '.' && is_recipe(e->d_name))
+                snprintf(path, sizeof(path), "%spacks/%s", port_exe_dir(), e->d_name);
+        port_closedir(d);
+    }
+    if (!path[0])
         return -1; // no recipe: not split, the content is the image's own
-    snprintf(path, sizeof(path), "%spacks\\%s", port_exe_dir(), fd.cFileName);
-    FindClose(h);
     rc = read_all(path, &rn);
     if (!rc || rn < 16)
         return free(rc), -1;
@@ -500,7 +507,7 @@ int port_pack_row_toggled(int k) {
     return i >= 0 && sToggled[i];
 }
 
-// An added pack on / off: packs\<id>.off made or removed; the boot reads it (from the next start). 1 done.
+// An added pack on / off: packs/<id>.off made or removed; the boot reads it (from the next start). 1 done.
 int port_pack_row_toggle(int k) {
     char path[1200];
     int i = row_pack(k);
@@ -521,36 +528,18 @@ int port_pack_row_toggle(int k) {
 }
 
 int port_pack_row_pick(int k) {
-    wchar_t path[1024] = L"";
-    OPENFILENAMEW ofn;
+    char path[1024];
     size_t len = 0;
-    uint8_t *rom = NULL;
+    uint8_t *rom;
     char pack[16];
     const char *why = "pfr_err_read";
     int ok, i;
-    FILE *f;
     (void)k;
-    memset(&ofn, 0, sizeof(ofn));
-    ofn.lStructSize = sizeof(ofn);
-    ofn.lpstrFilter = L"Game Boy Advance (*.gba)\0*.gba\0*.*\0*.*\0";
-    ofn.lpstrFile = path;
-    ofn.nMaxFile = 1024;
-    ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
-    if (!GetOpenFileNameW(&ofn))
+    if (port_os_pick(PORT_PICK_ROM, NULL, path, sizeof(path)) <= 0)
         return 0;
-    f = _wfopen(path, L"rb"); // any name: accents, Japanese
-    if (f) {
-        long n;
-        fseek(f, 0, SEEK_END);
-        n = ftell(f);
-        fseek(f, 0, SEEK_SET);
-        rom = n > 0 && n < 0x4000000 ? malloc(n) : NULL;
-        if (rom && fread(rom, 1, n, f) == (size_t)n)
-            len = (size_t)n;
-        fclose(f);
-    }
+    rom = SDL_LoadFile(path, &len);
     ok = port_pack_import(len ? rom : NULL, len, pack, sizeof(pack), &why);
-    free(rom);
+    SDL_free(rom);
     if (ok && (i = find_pack(pack)) >= 0) {
         char off[1200];
         off_path(pack, off, sizeof(off));

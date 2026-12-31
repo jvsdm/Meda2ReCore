@@ -13,15 +13,16 @@ conferida uma vez, na primeira execução, e o jogo é preparado a partir dela. 
 
 ## Como começar
 
-1. Baixe o `meda2recore-<versão>-win32.zip` do
-   [release mais recente](https://github.com/jvsdm/Meda2ReCore/releases/latest) e descompacte em qualquer lugar.
-2. Abra o `meda2recore.exe`.
+1. Baixe o jogo nos [releases](https://github.com/jvsdm/Meda2ReCore/releases) e descompacte em qualquer lugar:
+   `meda2recore-<versão>-win64.zip` para Windows, `meda2recore-<versão>-linux64.tar.gz` para Linux (PC de 64 bits). Os
+   dois existem a partir do 1.1-beta-4; o 1.0 é só para Windows (`win32.zip`).
+2. Abra o `meda2recore.exe` (no Linux, `./meda2recore`).
 3. Escolha o idioma e a sua ROM, ou arraste o arquivo `.gba` para a janela.
 4. Opcional: as suas ROMs de Shingata Medarot e Medarot Navi acrescentam os Medabots delas.
 5. Opcional: traga um save do Medabots Expanded.
 
 As ROMs aceitas (com o SHA-1 de cada uma) estão no [README](README.md#quick-start). Precisa do Windows 10 ou mais
-novo.
+novo (64 bits), ou de um Linux de 64 bits (Debian 11, Ubuntu 20.04 ou mais novo).
 
 O **Windows Defender** pode reclamar de um exe sem assinatura que ele ainda não conhece. Todo release publica o
 `SHA256SUMS.txt` para você conferir o download.

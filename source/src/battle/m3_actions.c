@@ -53,7 +53,7 @@ static const u8 sStanceBreakScript[] = {0x06, 0x08, M3_OP_STANCE_BREAK, 0x21, 0x
 static const u8 sBuffClearScript[] = {0x06, 0x08, M3_OP_BUFF_CLEAR, 0x01}; // like the Impair's
 static const u8 sShutdownScript[] = {M3_OP_SHUTDOWN, 0x21, 0x01};           // the Countdown ran out: bot_defeat
 
-static const u8 *const sM3Scripts[SKILL_M3_SHUTDOWN - SKILL_M3_FIRST + 1] = {
+static const u8 *PTR32 const sM3Scripts[SKILL_M3_SHUTDOWN - SKILL_M3_FIRST + 1] = {
     sStanceScript, sStanceScript, sStanceScript, sPassScript, sPassScript, sClearScript, sClearScript, sBuffClearScript, sStanceBreakScript, NULL,
     NULL, sShutdownScript,
 };
@@ -114,7 +114,7 @@ void m3_log(const char *fmt, ...) {
 #endif
 }
 
-static const char *const kStanceNames[3] = {"reflect", "damage reduction", "perfect disable"};
+static const char *PTR32 const kStanceNames[3] = {"reflect", "damage reduction", "perfect disable"};
 
 // Opcode 0x17 (script_op_counter_check), before the CntrAttk's own check: the target's stance is one of ours. It
 // works on a hit that was not blocked, with a chance of 50% + the stance part's success (at most 95%):
@@ -199,7 +199,7 @@ u8 m3_change_part(u32 which, u32 kind) {
 // Countdown's time goes down as the power goes up: 400 / power, ticked -4 every 32 frames (the Medarot 3's Countdown
 // parts have power 12-30: about 9 ticks at 12, 4 at 30); the success says only whether it hits.
 void m3_status_inflicted(u32 rec, u32 skill, u32 power) {
-    static const char *const kNames[3] = {"countdown", "homesick", "buff clear"};
+    static const char *PTR32 const kNames[3] = {"countdown", "homesick", "buff clear"};
 
     if (skill == SKILL_COUNTDOWN)
         gBattleBots[rec].statusTimer = clamp_1_99(400 / (power ? power : 1));

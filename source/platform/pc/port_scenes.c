@@ -477,13 +477,13 @@ void port_script_log(uint16_t id, uint16_t pos, uint8_t b) {
 // A line of the game's bank (0-15) exists: its entry and the ones before it point into the image or its text.
 extern uint32_t gPortImageSize;
 extern const uint32_t gPortGameTextBase;
-extern const uint32_t *const *const gTextBankTables[];
+extern const uint32_t *PTR32 const *PTR32 const gTextBankTables[];
 static int text_addr_ok(uint32_t v) {
     return (v >= 0x08000000u && v - 0x08000000u < gPortImageSize) || (v >= gPortGameTextBase && v - gPortGameTextBase < 0x400000u);
 }
 static int c_game_line(lua_State *L) {
     lua_Integer bank = luaL_checkinteger(L, 1), id = luaL_checkinteger(L, 2), i;
-    const uint32_t *const *t;
+    const uint32_t *PTR32 const *t;
     int ok = bank >= 0 && bank < 16 && id >= 0 && id <= 0xFFFF;
     if (ok) {
         t = gTextBankTables[bank];

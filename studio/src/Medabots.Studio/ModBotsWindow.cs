@@ -869,7 +869,7 @@ public sealed class ModBotsWindow : Window
     }
 
     private static readonly string[] LegFields = ["leg_type", "propulsion", "evasion", "defense", "proximity", "remoteness"];
-    private static readonly string[] DriveFields = ["technique", "type", "success", "power", "effect", "anim", "chain", "class", "amount"];
+    private static readonly string[] DriveFields = ["technique", "type", "success", "power", "effect", "anim", "chain", "class", "amount", "mf"];
 
     // the four columns of a Medachange, as the parts' stats: Drives A, B, C and the form's legs; a field left empty
     // (no number) is the form's own, and is not written
@@ -927,12 +927,14 @@ public sealed class ModBotsWindow : Window
                 var name = f;
                 var group = drive is null ? "legs" : "drives";
                 JsonNode? Read() => drive is null ? bot["medachange"]?["legs"]?[name] : bot["medachange"]?["drives"]?[drive]?[name];
-                var (lo, hi) = name switch { "leg_type" => (100, 106), "technique" => (0, ModBots.MaxTechnique), _ => (0, 255) };
+                var (lo, hi) = name switch { "leg_type" => (100, 106), "technique" => (0, ModBots.MaxTechnique), "mf" => (0, 80), _ => (0, 255) };
                 var v0 = (int?)Read();
                 var label = new TextBlock { Text = name, FontSize = 12, FontWeight = v0 is null ? FontWeight.Normal : FontWeight.Bold };
                 var hint = new TextBlock { FontSize = 11, Opacity = 0.65, Text = v0 is { } h0 ? Hint(name, h0) : "" };
                 var box = new NumericUpDown { Minimum = lo, Maximum = hi, Value = v0, FormatString = "0", Increment = 1, Watermark = "form's" };
-                ToolTip.SetTip(box, $"{name}; empty: the form's own");
+                ToolTip.SetTip(box, name == "mf"
+                    ? "mf: the Medaforce this Drive costs, 0-80, in a ruleset whose Medachange is paid by the Drive (mod settings); empty: the form's own cost"
+                    : $"{name}; empty: the form's own");
                 box.ValueChanged += (_, e) =>
                 {
                     var mc = bot["medachange"] as JsonObject ?? (JsonObject)(bot["medachange"] = new JsonObject { ["form"] = 1 });

@@ -5,6 +5,13 @@
 const u8 *port_mod_battle_name(const u8 *game); // platform/pc/port_mod_battles.c: a mod battle's speaker
 #endif
 
+#if EXP_MEDACHANGE_DRIVE
+// Sub-states of its own, in the hole after the messages' (0x20-0x22)
+#define DRIVE_COST_PANEL 0x24
+#define DRIVE_COST_DRAIN 0x25
+static void action_phase_drive_cost(void);
+#endif
+
 // Battle state 8, the action phase, every frame: unless waiting on the serial link, runs the gActionPhaseSteps
 // step for gGameSubState. Sub-states (runtime-checked in the battle scenario):
 //   0x00-0x04 turn cursor over the acting Medabot, then the command check
@@ -19,7 +26,12 @@ void battle_action_state_update(void) {
     if (link_error_check() == 0) {
         link_clear_send_word();
         update_all_battle_status_sprites();
-        gActionPhaseSteps[gGameSubState]();
+#if EXP_MEDACHANGE_DRIVE
+        if (gGameSubState == DRIVE_COST_PANEL || gGameSubState == DRIVE_COST_DRAIN)
+            action_phase_drive_cost();
+        else
+#endif
+            gActionPhaseSteps[gGameSubState]();
     }
 }
 
@@ -80,7 +92,84 @@ void action_phase_check_command(void) {
         gGameSubState++;
 }
 
+static void action_phase_start_part(void) {
+    gBattleWork.actorSkill =
+        gBattleBots[gBattleWork.actor].parts[gBattleBots[gBattleWork.actor].chosenAction - 1].data[1];
+    gBattleWork.actorPart = gBattleBots[gBattleWork.actor].chosenAction - 1;
+    gGameState = MODE0_STATE_ACTION_SCRIPT;
+    gGameSubState = 0;
+}
+
+#ifdef PORTABLE
+// platform/pc/port_form_anim.c
+void port_form_change(u32 bot, u32 to_form);
+void port_form_forget(void);
+#endif
+
+#if EXP_MEDACHANGE_DRIVE
+// "medachange": "drive": the change comes with the chosen action. 1 when the turn goes on elsewhere: the change's
+// message (then back to action_phase_resolve_command, action_phase_goto_end_check), a failure or Charge MF.
+static u32 action_phase_change_form(void) {
+    u32 rec = gBattleWork.actor;
+    struct BattleBot *b = &gBattleBots[rec];
+    u32 cost;
+
+    if (b->medachangePending != MEDACHANGE_WITH_ACTION || b->chosenAction == 0 || b->chosenAction > 3 ||
+        !medachange_drive_rule())
+        return 0;
+    b->medachangePending = 0;
+    if (!BOT_IN_FORM(rec)) {
+        cost = bot_form_drive_mf(rec, b->chosenAction);
+        if (gBattleWork.medaforceBlocked) {
+            navi_log("medachange bot %d fails, action %d: Force Bind", rec, b->chosenAction);
+            gBattleWork.messageId = 0x79;
+            gGameSubState = 0x20;
+            return 1;
+        }
+        if (!bot_can_medachange(rec)) {
+            navi_log("medachange bot %d fails, action %d: a part is broken, charges MF", rec, b->chosenAction);
+            b->chosenAction = 0;
+            gGameSubState = 0x10;
+            return 1;
+        }
+        if (cost > b->medaforceGauge) {
+            navi_log("medachange bot %d fails, action %d: gauge %d of %d", rec, b->chosenAction, b->medaforceGauge,
+                     cost);
+            gBattleWork.messageId = 0x37;
+            gGameSubState = 0x20;
+            return 1;
+        }
+    }
+    gBattleWork.messageId = bot_medachange_toggle(rec) ? 0xF0 : 0xF1;
+#ifdef PORTABLE
+    port_form_change(rec, BOT_IN_FORM(rec)); // seen in the attack's scene, if it has one
+#endif
+    navi_log("medachange bot %d %s, action %d", rec, BOT_IN_FORM(rec) ? "on" : "off", b->chosenAction);
+    b->medachangePending = MEDACHANGE_ACTION_NEXT;
+    play_sound_effect(0x51);
+    gGameSubState = 0x21;
+    return 1;
+}
+
+// The Drive's cost leaves the gauge, on the actor's panel as a Medaforce's does; then the Drive.
+static void action_phase_drive_cost(void) {
+    u32 shown = target_panels_show(0);
+
+    if (gGameSubState == DRIVE_COST_PANEL) {
+        if (shown)
+            gGameSubState = DRIVE_COST_DRAIN;
+    } else if (medaforce_gauge_drain_step(gBattleWork.actor)) {
+        clear_battle_ui_tilemaps();
+        battle_substeps_reset();
+        action_phase_start_part();
+    }
+}
+#endif
+
 void action_phase_resolve_command(void) {
+#if EXP_MEDACHANGE_DRIVE
+    u32 cost;
+#endif
     battle_set_actor_side(gBattleWork.actor);
     if (gBattleBots[gBattleWork.actor].stateFlags & 1) {
         gBattleWork.messageId = 4;
@@ -95,6 +184,10 @@ void action_phase_resolve_command(void) {
         gGameSubState = 0;
         return;
     }
+#endif
+#if EXP_MEDACHANGE_DRIVE
+    if (action_phase_change_form())
+        return;
 #endif
     if (gBattleBots[gBattleWork.actor].chosenAction <= 3 &&
         gBattleBots[gBattleWork.actor].parts[gBattleBots[gBattleWork.actor].chosenAction - 1].armor == 0) {
@@ -120,6 +213,14 @@ void action_phase_resolve_command(void) {
         gGameSubState = 0x20;
         return;
     }
+#if EXP_MEDACHANGE_DRIVE
+    cost = bot_drive_cost(gBattleWork.actor, gBattleBots[gBattleWork.actor].chosenAction);
+    if (cost > gBattleBots[gBattleWork.actor].medaforceGauge) { // in the form, spent since it was chosen
+        gBattleWork.messageId = 0x37;
+        gGameSubState = 0x20;
+        return;
+    }
+#endif
     if (gBattleBots[gBattleWork.actor].chosenAction == 1 && gBattleWork.partChanged != 1) {
         if (gBattleBots[gBattleWork.actor].parts[0].headUses == 0) {
             gBattleWork.messageId = 8;
@@ -158,14 +259,30 @@ void action_phase_resolve_command(void) {
             return;
         }
     }
-    gBattleWork.actorSkill =
-        gBattleBots[gBattleWork.actor].parts[gBattleBots[gBattleWork.actor].chosenAction - 1].data[1];
-    gBattleWork.actorPart = gBattleBots[gBattleWork.actor].chosenAction - 1;
-    gGameState = MODE0_STATE_ACTION_SCRIPT;
-    gGameSubState = 0;
+#if EXP_MEDACHANGE_DRIVE
+    if (medachange_drive_rule() && BOT_IN_FORM(gBattleWork.actor))
+        navi_log("drive bot %d action %d technique %d cost %d gauge %d -> %d", gBattleWork.actor,
+                 gBattleBots[gBattleWork.actor].chosenAction,
+                 gBattleBots[gBattleWork.actor].parts[gBattleBots[gBattleWork.actor].chosenAction - 1].data[1], cost,
+                 gBattleBots[gBattleWork.actor].medaforceGauge, gBattleBots[gBattleWork.actor].medaforceGauge - cost);
+    if (cost) {
+        gBattleWork.scratch = cost;
+        battle_substeps_reset();
+        gGameSubState = DRIVE_COST_PANEL;
+        return;
+    }
+#endif
+    action_phase_start_part();
 }
 
 void action_phase_goto_end_check(void) {
+#if EXP_MEDACHANGE_DRIVE
+    if (gBattleBots[gBattleWork.actor].medachangePending == MEDACHANGE_ACTION_NEXT) { // changed: now the action
+        gBattleBots[gBattleWork.actor].medachangePending = 0;
+        gGameSubState = 4;
+        return;
+    }
+#endif
 #if EXP_NAVI_EFFECTS
     // efeito extra do Drive usado (Shock/Vacuum/Booster): aplica uma vez e mostra a mensagem; o 0x21 volta para ca
     u32 msg = navi_drive_effect_apply();
@@ -277,6 +394,9 @@ void action_phase_end_check(void) {
 #if EXP_NAVI_EFFECTS
     navi_mod_tick(gBattleWork.actor);
     gBattleBots[gBattleWork.actor].naviEffectDone = 0;
+#endif
+#ifdef PORTABLE
+    port_form_forget();
 #endif
     battle_action_cleanup(gBattleWork.actor);
     gGameWork.battleResult = 0;

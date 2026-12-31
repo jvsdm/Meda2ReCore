@@ -1,11 +1,11 @@
 // api 2 mods: main.lua (scenes in Lua, port_scenes.h) and lang/<code>/messages.txt (their lines, port_mod_text.h).
 #include <ctype.h>
-#include <dirent.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "third_party/lua/lua.h"
 #include "third_party/lua/lauxlib.h"
+#include "port_os.h"
 #include "port_lua.h"
 #include "port_mod_events.h"
 #include "port_mod_text.h"
@@ -93,16 +93,16 @@ static int read_messages(struct PortMod *m, lua_State *L, int bank, const char *
 // Every lang/<code>/messages.txt, codes in name order.
 static int read_langs(struct PortMod *m, lua_State *L, int bank) {
     char path[1200], *codes[64];
-    DIR *d;
-    struct dirent *e;
+    PortDir *d;
+    struct PortDirent *e;
     int n = 0, i, err = 0;
     snprintf(path, sizeof(path), "%s/lang", m->dir);
-    if (!(d = opendir(path)))
+    if (!(d = port_opendir(path)))
         return 0;
-    while ((e = readdir(d)) && n < 64)
+    while ((e = port_readdir(d)) && n < 64)
         if (e->d_name[0] != '.' && strlen(e->d_name) < 16)
             codes[n++] = strdup(e->d_name);
-    closedir(d);
+    port_closedir(d);
     qsort(codes, n, sizeof(codes[0]), by_name);
     for (i = 0; i < n; i++) {
         if (!err) {

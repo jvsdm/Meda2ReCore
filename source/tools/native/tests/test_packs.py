@@ -32,7 +32,8 @@ def package(tree, dst):
     bn = tree / "build_native"
     dst.mkdir(parents=True)
     for f in ("medabots.exe", "SDL2.dll", "funcs.txt", "native.txt"):
-        shutil.copy(bn / f, dst / f)
+        if f != "SDL2.dll" or sys.platform == "win32":   # on Linux the exe finds the system's SDL2
+            shutil.copy(bn / f, dst / f)
     shutil.copytree(bn / "patches", dst / "patches")
     (dst / "packs").mkdir()
     for r in (bn / "packs").glob("*.rcp"):

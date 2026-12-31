@@ -5,7 +5,9 @@
     packs/*.rcp (the Shingata / Navi recipes: tools/native/pack_recipe.py)
     README.txt, LEIAME.txt, THIRD_PARTY.txt, LICENSE.txt, licenses/
     docs/MODS.md, docs/MODS.pt-BR.md, docs/wiki/, mods_example/, mods/example_ruleset (on)
-  meda2recore-<version>-win32.zip, SHA256SUMS.txt
+  meda2recore-<version>-win64.zip, SHA256SUMS.txt
+  with --linux DIR (the build_native folder of a Linux build, tools/native/linux/build.sh): the same folder with
+  meda2recore, lib/libSDL2-2.0.so.0 and that build's funcs.txt and native.txt, meda2recore-<version>-linux64.tar.gz
 
 Nothing else from the build folder goes in (no game image, cache, saves, options, portable.txt). What may be in it
 (docs/superpowers/specs/2026-12-10-pacotes-rom-design.md, the rule of 11/12/2026): the game's own versions (Rokusho /
@@ -13,11 +15,12 @@ Metabee USA and Europe, Spain, Medarot 2 Core Japan: --same), never another game
 --rom), in the exe or inside the patches.
 
 Usage: py -3.12 tools/native/package.py --tree TREE --version 1.0 --out DIR --rom ROM [--rom ROM ...]
-       [--same ROM ...] [--issues URL]"""
+       [--same ROM ...] [--issues URL] [--linux DIR]"""
 import argparse
 import hashlib
 import shutil
 import sys
+import tarfile
 import zipfile
 from pathlib import Path
 
@@ -27,27 +30,43 @@ sys.path.insert(0, str(HERE))
 import release_audit  # noqa: E402
 
 BUILD_FILES = ("medabots.exe", "SDL2.dll", "funcs.txt", "native.txt")
+LINUX_FILES = ("medabots", "lib/libSDL2-2.0.so.0", "funcs.txt", "native.txt")
 PRODUCT, SLUG = "Meda2 ReCore", "meda2recore"
-EXE_AS = {"medabots.exe": "meda2recore.exe"}   # the product's name; the build keeps its own
+EXE_AS = {"medabots.exe": "meda2recore.exe", "medabots": "meda2recore"}   # the product's name; the build keeps its own
 
 
-def text_file(src, dst, version, issues):
+def text_file(src, dst, version, issues, eol="\r\n"):
     s = src.read_text(encoding="utf-8").replace("\r\n", "\n").replace("{VERSION}", version)   # (a CRLF checkout)
     pad = "=" * len(f"{PRODUCT} {version}")
     s = s.replace("=====================", pad, 1)
     s = s.replace("{ISSUES}", f"\nBugs and ideas: {issues}\n" if issues else "")
-    dst.write_text(s.replace("\n", "\r\n"), encoding="utf-8", newline="")
+    dst.write_text(s.replace("\n", eol), encoding="utf-8", newline="")
 
 
-def build(tree, version, out, roms, issues=None, log=print, same=()):
+def build(tree, version, out, roms, issues=None, log=print, same=(), linux=None):
     tree, out = Path(tree).resolve(), Path(out).resolve()
-    bn = tree / "build_native"
+    z = package(tree / "build_native", version, out, "win64", roms, issues, log, same)
+    made = [z]
+    if linux:
+        made.append(package(Path(linux).resolve(), version, out, "linux64", roms, issues, log, same))
+    sums = out / "SHA256SUMS.txt"
+    sums.write_bytes("".join(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n" for p in made).encode())
+    for p in made:
+        log(f"{p} ({p.stat().st_size // 1024} KB), {sums.name}")
+    return z
+
+
+def package(bn, version, out, system, roms, issues, log, same):
+    """One system's folder and its archive, from the build_native folder bn."""
     name = f"{SLUG}-{version}"
-    stage = out / name
+    stage = out / system / name
+    win = system.startswith("win")
+    eol = "\r\n" if win else "\n"
     if stage.exists():
         shutil.rmtree(stage)
     stage.mkdir(parents=True)
-    for f in BUILD_FILES:
+    for f in BUILD_FILES if win else LINUX_FILES:
+        (stage / f).parent.mkdir(exist_ok=True)
         shutil.copy(bn / f, stage / EXE_AS.get(f, f))
     (stage / "patches").mkdir()
     for p in sorted((bn / "patches").glob("*.bps")):
@@ -58,9 +77,9 @@ def build(tree, version, out, roms, issues=None, log=print, same=()):
     for p in sorted((bn / "packs").glob("*.rcp")):   # the packs' recipes (numbers only: offsets and colour tables)
         shutil.copy(p, stage / "packs" / p.name)
     rel = HERE / "release"
-    text_file(rel / "README.txt", stage / "README.txt", version, issues)
-    text_file(rel / "LEIAME.txt", stage / "LEIAME.txt", version, issues)
-    text_file(rel / "THIRD_PARTY.txt", stage / "THIRD_PARTY.txt", version, issues)
+    text_file(rel / "README.txt", stage / "README.txt", version, issues, eol)
+    text_file(rel / "LEIAME.txt", stage / "LEIAME.txt", version, issues, eol)
+    text_file(rel / "THIRD_PARTY.txt", stage / "THIRD_PARTY.txt", version, issues, eol)
     shutil.copy(ROOT / "LICENSE", stage / "LICENSE.txt")
     shutil.copytree(HERE / "licenses", stage / "licenses")
     (stage / "docs").mkdir()
@@ -75,14 +94,22 @@ def build(tree, version, out, roms, issues=None, log=print, same=()):
     if release_audit.audit([stage], roms, out=lambda m: log("  " + m), same=same):
         raise SystemExit("the audit found game data: no package")
 
-    z = out / f"{name}-win32.zip"
+    if not win:
+        z = out / f"{name}-{system}.tar.gz"
+
+        def entry(ti):   # the program can be run as it is unpacked; no owner of the packing machine
+            ti.uid = ti.gid = 0
+            ti.uname = ti.gname = ""
+            ti.mode = 0o755 if ti.isdir() or ti.name == f"{name}/{SLUG}" or ".so" in ti.name else 0o644
+            return ti
+        with tarfile.open(z, "w:gz", compresslevel=9) as tf:
+            tf.add(stage, name, filter=entry)
+        return z
+    z = out / f"{name}-{system}.zip"
     with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
         for p in sorted(stage.rglob("*")):
             if p.is_file():
                 zf.write(p, Path(name) / p.relative_to(stage))
-    sums = out / "SHA256SUMS.txt"
-    sums.write_bytes(f"{hashlib.sha256(z.read_bytes()).hexdigest()}  {z.name}\n".encode())
-    log(f"{z} ({z.stat().st_size // 1024} KB), {sums.name}")
     return z
 
 
@@ -94,8 +121,9 @@ def main(argv):
     ap.add_argument("--rom", action="append", required=True)
     ap.add_argument("--same", action="append", default=[])
     ap.add_argument("--issues")
+    ap.add_argument("--linux")
     a = ap.parse_args(argv)
-    build(a.tree, a.version, a.out, a.rom, a.issues, same=a.same)
+    build(a.tree, a.version, a.out, a.rom, a.issues, same=a.same, linux=a.linux)
     return 0
 
 

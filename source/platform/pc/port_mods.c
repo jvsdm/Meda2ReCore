@@ -1,7 +1,6 @@
 // Mods: read and check mods/<id>/ (manifest.json, bots/<key>.json). The format is docs/MODS.md; the error messages
 // below are quoted there, keep them in step.
 #include <ctype.h>
-#include <dirent.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -9,6 +8,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include "port_os.h"
 #include "port_game.h"
 #include "port_mod_text.h"
 #include "port_game_text.h"
@@ -308,6 +308,8 @@ static int read_medachange(struct PortMod *m, const char *file, const cJSON *mc,
     memcpy(b->form_legs, &gNaviFormLegs[(b->form - 1) * 6], 6);
     for (k = 0; k < 3; k++)
         memcpy(b->drives[k], &gNaviDrives[((b->form - 1) * 3 + k) * NAVI_DRIVE_SIZE], 11);
+    if (b->form <= PORT_FORM_COUNT)
+        memcpy(b->drive_mf, gPortDriveMf[b->form - 1], 3);
     legs = cJSON_GetObjectItemCaseSensitive(mc, "legs");
     if (legs && !cJSON_IsObject(legs))
         return fail(m, "%s: medachange.legs must be an object", file);
@@ -336,6 +338,12 @@ static int read_medachange(struct PortMod *m, const char *file, const cJSON *mc,
             for (i = 0; i < 11 && strcmp(kDrive[i], f->string); i++)
                 ;
             snprintf(what, sizeof(what), "medachange.drives.%s.%s", v->string, f->string);
+            if (!strcmp(f->string, "mf")) { // the Medaforce it costs under "medachange": "drive"
+                if (read_int(m, file, v, "mf", what, 0, 80, &val, 1))
+                    return 1;
+                b->drive_mf[k] = (uint8_t)val;
+                continue;
+            }
             if (i == 11 || !kDrive[i][0])
                 return fail(m, "%s: %s is not a field of a Drive", file, what);
             if (i == 6) { // emit: [dx, dy], -128..127 each
@@ -937,8 +945,14 @@ static int read_rulesets(struct PortMod *m, const cJSON *j) {
             if (rs->start.nmedalias && !rs->medalia)
                 return fail(m, "manifest.json: ruleset %s: start.medalias needs \"medalia\": true", key);
         }
-        if (rs->total && !bots)
-            continue; // a total conversion needs no added bot
+        {
+            const cJSON *mc = cJSON_GetObjectItemCaseSensitive(r, "medachange");
+            if (mc && (!cJSON_IsString(mc) || (strcmp(mc->valuestring, "gauge") && strcmp(mc->valuestring, "drive"))))
+                return fail(m, "manifest.json: ruleset %s: medachange must be \"gauge\" or \"drive\"", key);
+            rs->medachange_drive = mc && !strcmp(mc->valuestring, "drive");
+            if ((rs->total || mc) && !bots)
+                continue; // a total conversion needs no added bot, nor does a ruleset that changes a rule
+        }
         if (!cJSON_IsArray(bots) || !cJSON_GetArraySize(bots))
             return fail(m, "manifest.json: ruleset %s: bots must be a list of bot keys", key);
         cJSON_ArrayForEach(b, bots) {
@@ -1024,8 +1038,8 @@ int port_mod_read(const char *dir, struct PortMod *m) {
     char path[1100], **files = NULL;
     int line, missing, nf = 0, cap = 0, i, k;
     cJSON *j;
-    DIR *d;
-    struct dirent *e;
+    PortDir *d;
+    struct PortDirent *e;
     const char *s;
     memset(m, 0, sizeof(*m));
     snprintf(m->dir, sizeof(m->dir), "%s", dir);
@@ -1077,8 +1091,8 @@ int port_mod_read(const char *dir, struct PortMod *m) {
         return 1;
     // bots/*.json, in name order (the order slots are given)
     snprintf(path, sizeof(path), "%s/bots", dir);
-    if ((d = opendir(path))) {
-        while ((e = readdir(d))) {
+    if ((d = port_opendir(path))) {
+        while ((e = port_readdir(d))) {
             size_t n = strlen(e->d_name);
             if (n <= 5 || strcasecmp(e->d_name + n - 5, ".json"))
                 continue;
@@ -1090,7 +1104,7 @@ int port_mod_read(const char *dir, struct PortMod *m) {
             }
             files[nf++] = str_dup(e->d_name);
         }
-        closedir(d);
+        port_closedir(d);
     }
     if (nf)
         qsort(files, nf, sizeof(files[0]), by_name);
@@ -1237,15 +1251,15 @@ void port_mods_free(struct PortMod *mods, int n) {
 }
 
 int port_mods_scan(const char *dir, struct PortMod **out) {
-    DIR *d = opendir(dir);
-    struct dirent *e;
+    PortDir *d = port_opendir(dir);
+    struct PortDirent *e;
     char **names = NULL;
     int n = 0, cap = 0, i, k;
     struct PortMod *mods;
     *out = NULL;
     if (!d)
         return 0;
-    while ((e = readdir(d))) {
+    while ((e = port_readdir(d))) {
         char path[1100];
         struct stat st;
         if (e->d_name[0] == '.')
@@ -1261,7 +1275,7 @@ int port_mods_scan(const char *dir, struct PortMod **out) {
         }
         names[n++] = str_dup(e->d_name);
     }
-    closedir(d);
+    port_closedir(d);
     if (n)
         qsort(names, n, sizeof(names[0]), by_name);
     mods = calloc(n ? n : 1, sizeof(*mods));

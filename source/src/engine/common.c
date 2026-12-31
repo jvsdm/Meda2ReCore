@@ -1299,7 +1299,7 @@ void init_medabot_sprite_tree(void) {
     CpuFastSet(&fill2, gSpriteWork->oamBuf, 0x01000100);
     gSpriteWork->oamCount = 0;
     gSpriteWork->affineIdx = 0;
-    init_sprite_tree(obj, (u8 *)gSpriteWork, (struct SpriteNodeDesc **)gMedabotSpriteNodeDescs,
+    init_sprite_tree(obj, (u8 *)gSpriteWork, (struct SpriteNodeDesc *PTR32 *)gMedabotSpriteNodeDescs,
                      (struct SpriteNodeOam *)node_oams);
 }
 

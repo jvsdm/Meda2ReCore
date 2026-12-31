@@ -4,12 +4,12 @@
 // colours; "rig" says where each piece turns and where it hangs. The base still gives the moves (its nodes). The
 // sprite engine leaves a mark in OBJ VRAM in the piece's place (port_rig_load) and the renderer draws the picture
 // from here when it meets the mark (port_rig_tile), so neither the tiles nor the 16 colours of a part are a limit.
-#include <dirent.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "port_os.h"
 #include "port_game.h"
 #include "port_mods.h"
 #include "port_png.h"
@@ -173,9 +173,9 @@ int port_mod_rig_read(const char *mod_dir, const cJSON *j, struct PortModBot *b,
     char dir[1100], path[1400], why[160];
     const char *rest;
     const cJSON *e;
-    struct dirent *f;
+    struct PortDirent *f;
     struct PortModRig *r;
-    DIR *d;
+    PortDir *d;
     int id, k, i, node, part, pictures = 0;
     if (!cJSON_IsObject(j)) {
         snprintf(err, errlen, "bots/%s.json: rig must be an object {\"<part>_<n>\": {...}}", b->key);
@@ -205,12 +205,12 @@ int port_mod_rig_read(const char *mod_dir, const cJSON *j, struct PortModBot *b,
         }
     }
     snprintf(dir, sizeof(dir), "%s/bots/%s/art", mod_dir, b->key);
-    if (!(d = opendir(dir))) {
+    if (!(d = port_opendir(dir))) {
         snprintf(err, errlen, "bots/%s.json: a bot with a rig needs its pictures (bots/%s/art)", b->key, b->key);
         return -1;
     }
     memset(count, 0, sizeof(count));
-    while ((f = readdir(d))) {
+    while ((f = port_readdir(d))) {
         int side = 0;
         struct PortPiece *p = NULL;
         if (f->d_name[0] == '.')
@@ -226,7 +226,7 @@ int port_mod_rig_read(const char *mod_dir, const cJSON *j, struct PortModBot *b,
         }
         if (!p) {
             snprintf(err, errlen, "bots/%s/art/%.60s: %s", b->key, f->d_name, why);
-            closedir(d);
+            port_closedir(d);
             return -1;
         }
         r->n[node].pic[side] = p;
@@ -234,7 +234,7 @@ int port_mod_rig_read(const char *mod_dir, const cJSON *j, struct PortModBot *b,
         count_colours(p, count[part]);
         pictures++;
     }
-    closedir(d);
+    port_closedir(d);
     if (!pictures) {
         snprintf(err, errlen, "bots/%s.json: a bot with a rig needs its pictures (bots/%s/art)", b->key, b->key);
         return -1;

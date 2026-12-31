@@ -1,6 +1,6 @@
 # Meda2Studio: source code
 
-This folder is the source code of Meda2Studio, the optional mod editor of Meda2 ReCore (commit 073d3b1 of its development
+This folder is the source code of Meda2Studio, the optional mod editor of Meda2 ReCore (commit 72adef8 of its development
 repository). It is C# with Avalonia.
 
 | Folder | What it is |

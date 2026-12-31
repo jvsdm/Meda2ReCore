@@ -66,7 +66,8 @@ bot pelo id do mod e pela chave, então não renomeie um arquivo depois que algu
 ### `base` (obrigatório)
 
 Um bot do jogo, pelo nome em inglês (`"Noctobat"`, maiúsculas tanto faz) ou pelo número. O bot de mod usa os
-desenhos, o esqueleto, as animações e os ataques dele, e parte dos atributos dele. Bot de mod não tem Medachange.
+desenhos, o esqueleto, as animações e os ataques dele, e parte dos atributos dele. Para ter Medachange, o bot precisa do campo
+[`medachange`](MODS.md#medachange-optional) (detalhes em inglês).
 
 ### `names` (obrigatório: `en-US`, os cinco)
 
@@ -186,10 +187,32 @@ Um mod também pode acrescentar uma Regra à lista de REGRAS do NOVO JOGO (depoi
 | `name` | até 16 caracteres; um texto, ou um por idioma (`en-US` obrigatório) |
 | `description` | até 90 caracteres, duas linhas na tela de REGRAS (`|` quebra a linha) |
 | `base` | `2core`, `shingata` ou `navi`: a Regra de partida (história, medalhas, encontros fixos; `shingata` e `navi` precisam do pacote) |
-| `bots` | chaves de bots dos encontros fixos do Expanded (`data/encounters_new.json`: `core/...`, `shingata/...`, `navi/...`, `binario/...`): todos os grupos de cada um entram junto com os da base |
+| `bots` | chaves de bots dos encontros fixos do Expanded (`data/encounters_new.json`: `core/...`, `shingata/...`, `navi/...`, `binario/...`): todos os grupos de cada um entram junto com os da base. Opcional com `medachange` |
+| `medachange` | `drive`: [o Drive paga a Medachange](#medachange-paga-pelo-drive). `gauge`, ou sem o campo: o jeito do jogo, com a barra cheia |
 
 Até 4 Regras por mod, 32 bots por Regra. Um save feito com a Regra de um mod fica travado enquanto o mod estiver
 desligado.
+
+### Medachange paga pelo Drive
+
+O jogo pede a barra de Medaforce cheia e uma ação inteira só para transformar. Com `"medachange": "drive"` na Regra:
+
+- Transformar é de graça. Continua precisando das quatro peças do set, nenhuma quebrada.
+- A transformação vem na mesma ação de um Drive: MF, Medachange e o Drive. O Medabot fica na forma, acertando ou errando,
+  até você escolher voltar. Voltar funciona igual: ele volta e já usa a peça escolhida.
+- Cada Drive tem um custo, de 0 a 80 da barra, pago a cada uso. A maioria é de graça. Os fortes custam 20, 40 ou 60. A barra
+  mostra quanto vai sair. Com menos que isso, não dá para escolher o Drive ("MF low").
+- Com Force Bind ninguém transforma. Quem já está na forma continua nela e usa os Drives.
+- Os oponentes transformam em cerca de uma a cada quatro escolhas, se tiverem Medaforce para um Drive. Nunca escolhem um que não
+  podem pagar.
+- Luta por cabo continua do jeito do jogo.
+- A cena do ataque mostra a transformação, cerca de um segundo, e depois o golpe. O movimento segue o `leg_type` da forma,
+  que pode ser o do próprio mod. Um Drive sem essa cena (os de apoio, ou com a opção que pula as cenas de batalha) não
+  mostra a transformação.
+
+`mods_example/drive_medachange` é a NAVI com essa Regra (precisa do pacote Navi): copie para `mods/` para jogar. O bot de um
+mod define o custo dos próprios Drives com o campo `mf` (0 a 80) em `medachange.drives.a`, `.b` e `.c`. Sem o campo, vale o
+custo do Drive da forma.
 
 ## Ligar e desligar mods
 

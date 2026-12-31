@@ -147,7 +147,7 @@ u32 staggered_sprites_update(u32 slot, u32 n) {
     u32 done = 1;
     u32 i;
     u8 sprite_slot;
-    const void **anim;
+    const void *PTR32 *anim;
 
     for (i = 0; i < n; i++) {
         anim = gStaggeredSpriteAnimScripts;

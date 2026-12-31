@@ -1,8 +1,8 @@
 // Map scripts in mods (port_mod_events.h).
-#include <dirent.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "port_os.h"
 #include "port_evt.h"
 #include "port_mod_events.h"
 
@@ -69,21 +69,21 @@ int port_mod_events_load(const char *mod_dir, const char *mod_id, int mod_bank, 
     char path[1200], where[300];
     struct PortEvtOps *ops;
     struct ModEvents *m;
-    struct dirent *e;
-    DIR *d;
+    struct PortDirent *e;
+    PortDir *d;
     int offs, banks, count, nbanks, cap = 0, i;
     snprintf(path, sizeof(path), "%s/events", mod_dir);
-    if (!(d = opendir(path)))
+    if (!(d = port_opendir(path)))
         return 0;
     port_mod_events_drop(mod_id);
     if (sCount == MAX_MODS) {
-        closedir(d);
+        port_closedir(d);
         snprintf(err, errlen, "events/: more than %d mods with scripts", MAX_MODS);
         return -1;
     }
     snprintf(path, sizeof(path), "%s/events/_opcodes.json", mod_dir);
     if (!(ops = port_evt_ops_load(path, where, sizeof(where)))) {
-        closedir(d);
+        port_closedir(d);
         snprintf(err, errlen, "events/_opcodes.json: %s", strstr(where, ": ") ? strstr(where, ": ") + 2 : where);
         return -1;
     }
@@ -91,7 +91,7 @@ int port_mod_events_load(const char *mod_dir, const char *mod_id, int mod_bank, 
     m = &sMods[sCount];
     memset(m, 0, sizeof(*m));
     snprintf(m->id, sizeof(m->id), "%s", mod_id);
-    while ((e = readdir(d))) {
+    while ((e = port_readdir(d))) {
         size_t n = strlen(e->d_name);
         char *end;
         long id;
@@ -132,13 +132,13 @@ int port_mod_events_load(const char *mod_dir, const char *mod_id, int mod_bank, 
         m->scripts[m->n++].bytes = bytes;
         m->bytes += (uint32_t)len;
     }
-    closedir(d);
+    port_closedir(d);
     port_evt_ops_free(ops);
     qsort(m->scripts, m->n, sizeof(*m->scripts), by_id);
     sCount++;
     return 0;
 fail:
-    closedir(d);
+    port_closedir(d);
     port_evt_ops_free(ops);
     for (i = 0; i < m->n; i++)
         free(m->scripts[i].bytes);

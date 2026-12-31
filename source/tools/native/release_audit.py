@@ -2,7 +2,7 @@
 
   - files that must never ship: ROM images, saves, savestates, patches other than patches/*.bps, the game cache;
   - runs of ROM bytes: every aligned 32-byte block of each file (skipping blocks of few distinct bytes, such as
-    zeros or a flat fill, or a plain count n, n+1, n+2... of bytes or 16-bit words; and a ROM's code, below
+    zeros or a flat fill, or a plain count n, n+1, n+2... of bytes, 16- or 32-bit words; and a ROM's code, below
     0xA0000) is looked up among all 32-byte windows of each ROM given; a copied run of 63 bytes or more
     always contains such a block. Blocks listed in release_allow.txt (with why each is not game content) pass.
 
@@ -75,10 +75,10 @@ def scan(file_bytes, rom, allow=frozenset(), code_end=CODE_END):
     a = np.frombuffer(file_bytes, dtype=np.uint8)[: n * W].reshape(n, W)
     srt = np.sort(a, axis=1)
     distinct = 1 + (np.diff(srt.astype(np.int16), axis=1) != 0).sum(axis=1)
-    # 0, 1, 2... (bytes or 16-bit words): an identity table, in any program
+    # 0, 1, 2... (bytes, 16-bit words in either byte order, 32-bit words): an identity table, in any program
     counting = (np.diff(a.astype(np.int16), axis=1) == 1).all(axis=1)
-    h16 = a.view("<u2").astype(np.int32)
-    counting |= (np.diff(h16, axis=1) == 1).all(axis=1)
+    for words in ("<u2", ">u2", "<u4"):
+        counting |= (np.diff(a.view(words).astype(np.int64), axis=1) == 1).all(axis=1)
     keep = (distinct >= MIN_DISTINCT) & ~counting
     offs = offs[keep]
     if len(offs) == 0:

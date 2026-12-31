@@ -8,6 +8,7 @@
 //     bot goes up, on the first legs entry of a Navi bot),
 //   "tiles": {"core|navi/<node>/<frame>": "hex 4bpp"}, "palettes": {"core|navi/<node>/<frame>": [16 GBA colours]}.
 // The field names are the screen's: h vertical, w horizontal (the engine's width / height, swapped).
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -33,7 +34,7 @@ static const struct PartSpriteLayer *const kLayers[4] = {&gHeadPartLayerTemplate
 
 // The mold of node n in a table, NULL none; layers (nodes pointing at IWRAM) as their ROM template
 static const struct SpriteNodeDesc *mold(const u8 *table, int n, int *layer) {
-    const struct SpriteNodeDesc *d = ((const struct SpriteNodeDesc *const *)table)[n];
+    const struct SpriteNodeDesc *d = ((const struct SpriteNodeDesc *PTR32 const *)table)[n];
     uintptr_t a = (uintptr_t)d;
     *layer = -1;
     if (a >> 24 == 0x03) { // a part layer: gHeadPartLayer, ... (IWRAM), its template in the ROM

@@ -66,7 +66,8 @@ bot pelo id do mod e pela chave, então não renomeie um arquivo depois que algu
 ### `base` (obrigatório)
 
 Um bot do jogo, pelo nome em inglês (`"Noctobat"`, maiúsculas tanto faz) ou pelo número. O bot de mod usa os
-desenhos, o esqueleto, as animações e os ataques dele, e parte dos atributos dele. Bot de mod não tem Medachange.
+desenhos, o esqueleto, as animações e os ataques dele, e parte dos atributos dele. Para ter Medachange, o bot precisa do campo
+[`medachange`](MODS.md#medachange-optional) (detalhes em inglês).
 
 ### `names` (obrigatório: `en-US`, os cinco)
 
@@ -83,7 +84,7 @@ Cabeça e braços:
 | campo | faixa | significado |
 |---|---|---|
 | `medal_compat` | 0-29 | compatibilidade de Medalha (uma das 30 do jogo) |
-| `technique` | 0-59 | a técnica (lista do jogo) |
+| `technique` | 0-70 | a técnica: a lista do jogo (0-59) ou uma ação do Medarot 3 (60-70, abaixo) |
 | `speciality` | 0-7 | a especialidade da peça (as 8 do jogo) |
 | `female` | 0-1 | peça feminina |
 | `armor` | 1-255 | |
@@ -94,6 +95,22 @@ Cabeça e braços:
 | `radiation` | 0-255 | |
 | `buy_price` | 0-255 | o preço na loja é isto × 100 |
 | `u10`, `u12`-`u15` | 0-255 | bytes de uso desconhecido: mantenha os da base |
+
+Ações do Medarot 3, técnicas 60-70 (só no Meda2 ReCore; nenhuma peça do jogo as tem):
+
+| técnica | nome | o que faz |
+|---|---|---|
+| 60 | Reflect | Postura, como a do CntrAttk: qualquer golpe no bot é devolvido. Funciona com chance de 50% + sucesso (no máximo 95%). |
+| 61 | DmgReduce | Postura: cada golpe perde o poder da peça (sobra pelo menos 1). Mesma chance. |
+| 62 | PerfDisabl | Postura: o próximo golpe é anulado e a postura acaba. Mesma chance. |
+| 63 | Countdown | Ataque; se acertar, o alvo ganha uma contagem e desliga na próxima ação depois que o tempo acaba. Quanto mais poder, menos tempo (400 / poder). Armadilha, defesa e postura não seguram. |
+| 64 | Homesick | Ataque, como o Countdown; enquanto carrega, o alvo pode voltar sem agir (poder / 4 % a cada momento). |
+| 65 | ScanClear | O time do alvo perde o bônus do Scout. Pode usar Scout de novo. |
+| 66 | ConcealClr | O time do alvo perde o Conceal. Pode usar Conceal de novo. |
+| 67 | Buff Clear | O alvo perde os efeitos bons (AutoRecover, Boost, Conceal, Power Up, Iron Wall, proteções contra status) e não ganha nenhum enquanto o status durar (sucesso = o tempo). |
+| 68 | StanceBrk | O alvo que defende ou está em postura perde a peça com que faz isso (a cabeça: é derrotado). Senão, falha. |
+| 69 | SpdChange | Como o Change: a peça vira uma peça sorteada com Sword, Hammer, Rifle, Chain Gun, Missile, Scout, Shot Trap ou Boost Chrg. |
+| 70 | AilChange | O mesmo, para uma peça com Bug, Virus, Thunder, Freeze, Wave, Hold, Fire, Melt, Countdown ou Homesick. |
 
 Pernas:
 
@@ -170,10 +187,32 @@ Um mod também pode acrescentar uma Regra à lista de REGRAS do NOVO JOGO (depoi
 | `name` | até 16 caracteres; um texto, ou um por idioma (`en-US` obrigatório) |
 | `description` | até 90 caracteres, duas linhas na tela de REGRAS (`|` quebra a linha) |
 | `base` | `2core`, `shingata` ou `navi`: a Regra de partida (história, medalhas, encontros fixos; `shingata` e `navi` precisam do pacote) |
-| `bots` | chaves de bots dos encontros fixos do Expanded (`data/encounters_new.json`: `core/...`, `shingata/...`, `navi/...`, `binario/...`): todos os grupos de cada um entram junto com os da base |
+| `bots` | chaves de bots dos encontros fixos do Expanded (`data/encounters_new.json`: `core/...`, `shingata/...`, `navi/...`, `binario/...`): todos os grupos de cada um entram junto com os da base. Opcional com `medachange` |
+| `medachange` | `drive`: [o Drive paga a Medachange](#medachange-paga-pelo-drive). `gauge`, ou sem o campo: o jeito do jogo, com a barra cheia |
 
 Até 4 Regras por mod, 32 bots por Regra. Um save feito com a Regra de um mod fica travado enquanto o mod estiver
 desligado.
+
+### Medachange paga pelo Drive
+
+O jogo pede a barra de Medaforce cheia e uma ação inteira só para transformar. Com `"medachange": "drive"` na Regra:
+
+- Transformar é de graça. Continua precisando das quatro peças do set, nenhuma quebrada.
+- A transformação vem na mesma ação de um Drive: MF, Medachange e o Drive. O Medabot fica na forma, acertando ou errando,
+  até você escolher voltar. Voltar funciona igual: ele volta e já usa a peça escolhida.
+- Cada Drive tem um custo, de 0 a 80 da barra, pago a cada uso. A maioria é de graça. Os fortes custam 20, 40 ou 60. A barra
+  mostra quanto vai sair. Com menos que isso, não dá para escolher o Drive ("MF low").
+- Com Force Bind ninguém transforma. Quem já está na forma continua nela e usa os Drives.
+- Os oponentes transformam em cerca de uma a cada quatro escolhas, se tiverem Medaforce para um Drive. Nunca escolhem um que não
+  podem pagar.
+- Luta por cabo continua do jeito do jogo.
+- A cena do ataque mostra a transformação, cerca de um segundo, e depois o golpe. O movimento segue o `leg_type` da forma,
+  que pode ser o do próprio mod. Um Drive sem essa cena (os de apoio, ou com a opção que pula as cenas de batalha) não
+  mostra a transformação.
+
+`mods_example/drive_medachange` é a NAVI com essa Regra (precisa do pacote Navi): copie para `mods/` para jogar. O bot de um
+mod define o custo dos próprios Drives com o campo `mf` (0 a 80) em `medachange.drives.a`, `.b` e `.c`. Sem o campo, vale o
+custo do Drive da forma.
 
 ## Ligar e desligar mods
 
@@ -207,7 +246,7 @@ mostra `ok: N bots` ou o primeiro erro, por exemplo:
 | `manifest.json missing` / `manifest.json: version missing` | criar o arquivo / campo |
 | `bots/x.json: invalid JSON at line 3` | vírgula ou aspas fora do lugar nessa linha |
 | `bots/x.json: base "Y" is not a bot of the game` | o nome em inglês ou o número da base |
-| `bots/x.json: head.technique 99 out of range 0-59` | as tabelas acima |
+| `bots/x.json: head.technique 99 out of range 0-70` | as tabelas acima |
 | `bots/x.json: names.en-US.head is longer than 14 characters` | encurtar |
 | `bots/x.json: "★" is not in the pt-BR font` | um caractere que o jogo não desenha |
 | `bots/x.json: key repeated` | dois nomes de arquivo que dão a mesma chave (`Big-Bot.json`, `big_bot.json`) |

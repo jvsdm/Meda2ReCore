@@ -732,7 +732,7 @@ OPT_TEXT = {
     # the first-run screen (platform/pc/port_first_run.c): # in pfr_save_ok is the slot's number; pfr_rom_<patch>:
     # the ROM that patches/<patch>.bps took
     "pfr_title": "WELCOME",
-    "pfr_intro": "Medabots Native does not come with the game. Choose the .gba file of your own Medabots cartridge: "
+    "pfr_intro": "Meda2 ReCore does not come with the game. Choose the .gba file of your own Medabots cartridge: "
                  "Rokusho or Metabee, USA or Europe. It is checked and set up once; from then on the game starts "
                  "straight away.",
     "pfr_lang": "Language", "pfr_pick": "CHOOSE ROM", "pfr_quit": "QUIT",

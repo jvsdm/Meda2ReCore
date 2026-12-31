@@ -27,6 +27,7 @@
 
 #include "port_game.h"
 #include "port.h"
+#include "port_os.h"
 #include "port_options.h"
 #include "port_game_text.h"
 #include "port_wide_scenes.h"
@@ -230,6 +231,30 @@ static int sGotoArea = -1, sGotoX, sGotoY, sGotoAt = -1, sRunScript = -1, sRunAt
 // --medachange REC@FRAME (tests): from that frame, in a battle, battle bot REC's (0-2 the team, 3-5 the opponents)
 // Medaforce gauge full until it transforms: the MF cross's Charge MF then is Medachange (robattle_command_commit)
 static int sMcRec = -1, sMcAt = -1;
+// --battle-set "REC FIELD VALUE@FRAME" (tests, as many as wanted): a battle bot's mf (Medaforce gauge), head, right,
+// left, legs (armour) or pool (the form's HP) at that frame; "0 bind 1@F" puts Force Bind on (0 off)
+static struct { int rec, val, at; char field[8]; } *sBattleSet;
+static int sBattleSets;
+static void battle_set_apply(void) {
+    static const char *const kParts[4] = {"head", "right", "left", "legs"};
+    int i, k;
+    for (i = 0; i < sBattleSets; i++) {
+        struct BattleBot *b = &gBattleBots[sBattleSet[i].rec];
+        if (sBattleSet[i].at != gPortFrame)
+            continue;
+        if (!strcmp(sBattleSet[i].field, "mf"))
+            b->medaforceGauge = sBattleSet[i].val;
+        else if (!strcmp(sBattleSet[i].field, "bind"))
+            gBattleWork.medaforceBlocked = sBattleSet[i].val;
+#if EXP_MEDACHANGE
+        else if (!strcmp(sBattleSet[i].field, "pool"))
+            b->medachangePool = sBattleSet[i].val;
+#endif
+        for (k = 0; k < 4; k++)
+            if (!strcmp(sBattleSet[i].field, kParts[k]))
+                b->parts[k].armor = sBattleSet[i].val;
+    }
+}
 // --medal-level-up FRAME[@LEVEL] (tests): at that frame the first Medal of the list levels up as after a won Robattle
 // (a mod's "evolve" checked as there; @LEVEL: to that level, from the one below) and its transform plays
 // (port_test_medal_level_up, battle/prebattle.c)
@@ -447,6 +472,17 @@ static void debug_hooks(void) {
         guard = now;
     }
 #endif
+    battle_set_apply();
+    if (sBattleSets) { // the tests' keys start from here: each time a command ring opens
+        static int ring;
+        int now = gGameMode == 0 && gGameState == MODE0_STATE_ROBATTLE && gGameSubState == 7;
+        if (now && !ring)
+            fprintf(stderr, "port: frame %d: command ring of battle bot %d\n", gPortFrame, gBattleWork.commandBot);
+        ring = now;
+        static int result;
+        if (gGameWork.battleResult != result && gGameMode == 0 && (result = gGameWork.battleResult) != 0)
+            fprintf(stderr, "port: frame %d: battle %s\n", gPortFrame, result == 1 ? "won" : "lost");
+    }
 #if EXP_MEDACHANGE
     if (sMcAt >= 0 && gPortFrame >= sMcAt && sMcRec >= 0 && sMcRec < 6 && !gBattleBots[sMcRec].medachangeTurns)
         gBattleBots[sMcRec].medaforceGauge = 0x50; // kept full until it transforms (the MF cross's own way)
@@ -597,7 +633,7 @@ void VBlankIntrWait(void) {
 
 // The release's version, kept as one string in the exe: Meda2Studio reads it there (without starting the game) and
 // warns when the two are not from the same release. --version prints it.
-#define PORT_VERSION "1.1-beta-3"
+#define PORT_VERSION "1.1-beta-4"
 const char gPortVersion[] = "MEDA2RECORE_VERSION=" PORT_VERSION;
 
 static void exe_dir_path(char *out, size_t n, const char *name) {
@@ -606,7 +642,7 @@ static void exe_dir_path(char *out, size_t n, const char *name) {
     SDL_free(base);
 }
 
-int main(int argc, char **argv) {
+static int run(int argc, char **argv) {
     char rom[1024], save[1024], funcs[1024], syms[1024];
     const char *lang_arg = NULL, *text_font_arg = NULL, *text_size_arg = NULL;
     int voxel_arg = 0;
@@ -722,6 +758,13 @@ int main(int argc, char **argv) {
             // ID@FRAME, or ID@+F: F frames after --playtest's new game starts (the Studio's "Fight it now")
             if (sscanf(argv[++i], "%d@+%d", &sBattleId, &sBattleAfter) != 2)
                 sBattleAfter = -1, sscanf(argv[i], "%d@%d", &sBattleId, &sBattleAt);
+        }
+        else if (!strcmp(argv[i], "--battle-set") && i + 1 < argc) {
+            sBattleSet = realloc(sBattleSet, (sBattleSets + 1) * sizeof(*sBattleSet));
+            if (sscanf(argv[++i], "%d %7s %d@%d", &sBattleSet[sBattleSets].rec, sBattleSet[sBattleSets].field,
+                       &sBattleSet[sBattleSets].val, &sBattleSet[sBattleSets].at) == 4 &&
+                sBattleSet[sBattleSets].rec >= 0 && sBattleSet[sBattleSets].rec < 6)
+                sBattleSets++;
         }
         else if (!strcmp(argv[i], "--medachange") && i + 1 < argc)
             sscanf(argv[++i], "%d@%d", &sMcRec, &sMcAt);
@@ -894,4 +937,8 @@ int main(int argc, char **argv) {
     *(volatile uint16_t *)(uintptr_t)0x04000036 = 0x100;
     AgbMain();
     return 0;
+}
+
+int main(int argc, char **argv) {
+    return port_os_main(run, argc, argv);
 }

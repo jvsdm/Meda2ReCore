@@ -29,7 +29,13 @@ void draw_battle_bot_portraits(void) {
 void get_bot_part_effective_values(u32 bot, medapart_id_t *out) {
 #if EXP_MEDACHANGE
     // Medachange: na forma o bot e desenhado como a forma do Navi (pernas) com cabeca e bracos vazios
+#ifdef PORTABLE
+    // the look it had, until the change is seen (platform/pc/port_form_anim.c)
+    u32 port_form_shown(u32 bot, u32 now);
+    if (port_form_shown(bot, gBattleBots[bot].medachangeTurns) && gBattleBots[bot].parts[3].partId < MEDAPART_COUNT &&
+#else
     if (gBattleBots[bot].medachangeTurns && gBattleBots[bot].parts[3].partId < MEDAPART_COUNT &&
+#endif
         gNaviMedachange[gBattleBots[bot].parts[3].partId]) {
         medapart_id_t form = MEDACHANGE_FORM_ID(gNaviMedachange[gBattleBots[bot].parts[3].partId]);
 #ifdef PORTABLE

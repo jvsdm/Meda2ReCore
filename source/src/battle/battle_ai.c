@@ -25,6 +25,9 @@ static u32 bot_has_medaforce_charge(u32 rec);
 void ai_pick_bot_targets(u32 rec) {
     u32 i;
 
+#if EXP_MEDACHANGE_DRIVE
+    gBattleBots[rec].otherTargetsSet = 0;
+#endif
     gBattleWork.aiBot = rec;
     gBattleWork.aiPart = 0;
     for (i = 0; i <= 2; i++) {

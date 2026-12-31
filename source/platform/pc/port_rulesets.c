@@ -11,11 +11,11 @@
 const char *port_ui_lang_code(void); // port_text.c
 #include "config/expansion.h" // EXP_ENCOUNTER_EXTRA: the image has the added bots' lists (Expanded only)
 
-extern const uint8_t *const gEncounterSetups[]; // the image's encounter groups (0x28 bytes each)
+extern const uint8_t *PTR32 const gEncounterSetups[]; // the image's encounter groups (0x28 bytes each)
 const char *port_ruleset(void);                 // port_save.c
 int port_ngplus(void);                          // port_save.c
-extern const uint8_t *const gEncounterSetupsNGPlus[];     // NEW GAME+ tables (../Medabots/tools/ngplus_build.py)
-extern const uint8_t *const gEncounterSetupsNGPlusTier[]; // [tier - 1][256]
+extern const uint8_t *PTR32 const gEncounterSetupsNGPlus[];     // NEW GAME+ tables (../Medabots/tools/ngplus_build.py)
+extern const uint8_t *PTR32 const gEncounterSetupsNGPlusTier[]; // [tier - 1][256]
 extern const uint8_t gNGPlusPhaseTier[16];
 extern const uint8_t gExtraEncounterSetupsNGPlus[];       // [tier - 1][gPortNGPlusExtraCount][0x28]
 #if EXP_ENCOUNTER_EXTRA

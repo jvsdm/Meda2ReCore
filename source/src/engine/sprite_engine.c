@@ -471,7 +471,7 @@ u32 flags;
 }
 
 // A batch is a list of sprite objects copied to OAM together.
-static void oam_batch_init(struct SpriteOamBatch *batch, struct SpriteOamList **buf) {
+static void oam_batch_init(struct SpriteOamBatch *batch, struct SpriteOamList *PTR32 *buf) {
     batch->lists = buf;
     batch->count = 0;
 }
@@ -732,7 +732,7 @@ static const struct SpriteNodeDesc *navi_unflip(const struct SpriteTileRef *list
     const struct SpriteTileRef *e = navi_entry(list, node);
 
     if (e != NULL && e->navi && e->alt && gMirroredPartNodeNavi[node] != node)
-        return ((const struct SpriteNodeDesc *const *)gNaviSpriteNodeDescs)[node];
+        return ((const struct SpriteNodeDesc *PTR32 const *)gNaviSpriteNodeDescs)[node];
     return NULL;
 }
 
@@ -741,13 +741,13 @@ static u32 navi_true_mirror4(const struct SpriteTileRef *a, const struct SpriteT
     return navi_true_mirror(a) || navi_true_mirror(b) || navi_true_mirror(c) || navi_true_mirror(d);
 }
 
-static struct SpriteNodeDesc **navi_nodes(struct SpriteNodeDesc **nodes, const struct SpriteTileRef *list, u32 node) {
+static struct SpriteNodeDesc *PTR32 *navi_nodes(struct SpriteNodeDesc *PTR32 *nodes, const struct SpriteTileRef *list, u32 node) {
     const struct SpriteTileRef *e = navi_entry(list, node);
 
     if (e != NULL && e->navi)
-        return (struct SpriteNodeDesc **)gNaviSpriteNodeDescs;
-    if (nodes == (struct SpriteNodeDesc **)gNaviSpriteNodeDescs)
-        return (struct SpriteNodeDesc **)gMedabotSpriteNodeDescs;
+        return (struct SpriteNodeDesc *PTR32 *)gNaviSpriteNodeDescs;
+    if (nodes == (struct SpriteNodeDesc *PTR32 *)gNaviSpriteNodeDescs)
+        return (struct SpriteNodeDesc *PTR32 *)gMedabotSpriteNodeDescs;
     return nodes;
 }
 
@@ -798,7 +798,7 @@ static u32 sPortLayer;  // ... and its part's layer (3 head, 4-5 arms, 6 legs)
 static s32 sPortRootX, sPortRootY; // the bot's root, 8.8, and its angle
 static s16 sPortRootAngle;
 static u32 sPortHip; // the first piece of its legs
-static const u16 *sPortPartPal; // set by load_part_tree while a mod bot's part loads
+static const u16 *PTR32 sPortPartPal; // set by load_part_tree while a mod bot's part loads
 static s32 sPortPartId = -1;    // the part loading (load_part_tree): a mod bot's own pictures (port_mod_art.c)
 
 // The node's pictures into OBJ VRAM at tile: a mod bot's own (port_mods_art) or the mold's frame. Returns the bytes.
@@ -817,7 +817,7 @@ static s32 port_part_tiles(s32 id, u32 node, const u32 *frame, u16 tile) {
     return size;
 }
 #endif
-u32 load_sprite_tree_recursive(struct SpriteNodeDesc **nodes, struct SpriteTileRef *list, u8 node, u8 pal,
+u32 load_sprite_tree_recursive(struct SpriteNodeDesc *PTR32 *nodes, struct SpriteTileRef *list, u8 node, u8 pal,
                                struct SpriteNodeOam *oams, u16 *tile, u32 alt) {
     u32 total = 0;
     s32 key = node; // compared as (u8)key
@@ -910,7 +910,7 @@ u32 load_sprite_tree_recursive(struct SpriteNodeDesc **nodes, struct SpriteTileR
 
 #ifdef PORTABLE
 // A bot part's sprite tree, with the colours of the mod bot it belongs to (if any) in place of the part's.
-static u32 load_part_tree(u32 id, struct SpriteNodeDesc **nodes, struct SpriteTileRef *list, u8 node, u8 pal,
+static u32 load_part_tree(u32 id, struct SpriteNodeDesc *PTR32 *nodes, struct SpriteTileRef *list, u8 node, u8 pal,
                           struct SpriteNodeOam *oams, u16 *tile, u32 alt) {
     u32 n;
     sPortPartPal = port_mods_rig(id) != NULL ? port_rig_palette(port_mods_rig(id), node) : port_mods_palette(id);
@@ -926,7 +926,7 @@ static u32 load_part_tree(u32 id, struct SpriteNodeDesc **nodes, struct SpriteTi
 #endif
 
 // id: the part whose list this is (a mod bot's own pictures, port_mods_art)
-static void load_sprite_tiles_by_table(u32 id, struct SpriteNodeDesc **nodes, struct SpriteNodeOam *oams,
+static void load_sprite_tiles_by_table(u32 id, struct SpriteNodeDesc *PTR32 *nodes, struct SpriteNodeOam *oams,
                                        struct SpriteTileRef *list, u8 node, u8 k) {
 #ifdef PORTABLE
     if (port_mods_rig(id) != NULL) // each arm keeps its own picture
@@ -935,7 +935,7 @@ static void load_sprite_tiles_by_table(u32 id, struct SpriteNodeDesc **nodes, st
 #if EXP_NAVI_SPRITES
     // lado 1: os bracos trocam as imagens peca a peca; com tamanhos diferentes (braco 64x64 de uma peca do Navi contra
     // um do Medabots) ou peca do Navi com arte propria do lado 1 (alt), cada braco fica com a sua imagem
-    struct SpriteNodeDesc *const *core = (struct SpriteNodeDesc *const *)gMedabotSpriteNodeDescs;
+    struct SpriteNodeDesc *PTR32 const *core = (struct SpriteNodeDesc *PTR32 const *)gMedabotSpriteNodeDescs;
     const struct SpriteTileRef *e = navi_entry(list, node);
     struct SpriteNodeDesc *desc;
 
@@ -1000,7 +1000,7 @@ u8 build_medabot_sprite(struct SpriteWork *work, u16 *affine, u32 side, struct O
     fill = zero;
     CpuFastSet((void *)&fill, work, 0x01000426);
     gSpriteWork = work;
-    init_sprite_tree(&obj.o, (u8 *)work, (struct SpriteNodeDesc **)gMedabotSpriteNodeDescs, oams);
+    init_sprite_tree(&obj.o, (u8 *)work, (struct SpriteNodeDesc *PTR32 *)gMedabotSpriteNodeDescs, oams);
     gSpriteWork->oamCount = zero;
     gSpriteWork->affineIdx = side;
     gSpriteWork->spare1097 = zero;
@@ -1101,7 +1101,7 @@ static u32 port_navi_piece(const struct SpriteTileRef *list, u32 node) {
 // bots. The hip is drawn after it, so its place comes from the root. angle: the body's. On other legs: the pose's place.
 static void port_rig_waist(struct SpriteTree *obj, struct SpriteTileRef *list, const struct PortRigDraw *body, s16 angle,
                            u8 flip, s32 *x, s32 *y) {
-    struct SpriteNodeDesc **nodes = obj->nodes;
+    struct SpriteNodeDesc *PTR32 *nodes = obj->nodes;
     u32 hip = sPortHip;
     u32 from;
     struct PortRigDraw rig;
@@ -1140,7 +1140,7 @@ static void render_sprite_node_body(struct SpriteTree *obj, struct SpriteTileRef
 // na raiz (no 1), sobe o bot do Navi ate a linha do chao; os filhos passam de novo por aqui.
 void render_sprite_node_recursive(struct SpriteTree *obj, struct SpriteTileRef *list, u8 node, s32 y, s32 x, s16 depth,
                                   s16 angle, u8 flip) {
-    struct SpriteNodeDesc **saved = obj->nodes;
+    struct SpriteNodeDesc *PTR32 *saved = obj->nodes;
     u32 drawn = node;
 
     if (node == 1)
@@ -1702,6 +1702,15 @@ void setup_medabot_part_sprites(void *oam, struct SpriteTree *obj, u32 head, u32
         if (gLegPartLayer.root_node)
             for (src = gLegPartSpriteNodes[legs]; src->node;)
                 *dst++ = *src++;
+#ifdef PORTABLE
+        { // a Medachange's form: its step, hover and leap (platform/pc/port_form_anim.c)
+            s32 port_form_step(u32 slot, u32 legs);
+            int port_form_hidden(u32 slot);
+            if (port_form_hidden(slot))
+                return;
+            x += port_form_step(slot, legs);
+        }
+#endif
         render_sprite_node_recursive(obj, buf, 1, x << 8, y << 8, depth, 0, side);
     }
 }
@@ -1794,7 +1803,7 @@ static void load_medabot_part_sprite_tree(u32 unused0, struct SpriteTree *obj, s
 }
 
 // Binds a sprite tree to its work buffer, node descriptors and per-node OAM, with no OAM entries yet.
-void init_sprite_tree(struct SpriteTree *obj, u8 *buf, struct SpriteNodeDesc **nodes, struct SpriteNodeOam *oams) {
+void init_sprite_tree(struct SpriteTree *obj, u8 *buf, struct SpriteNodeDesc *PTR32 *nodes, struct SpriteNodeOam *oams) {
     obj->spriteWork = buf;
     obj->nodes = nodes;
     obj->oams = oams;

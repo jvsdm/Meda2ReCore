@@ -2,10 +2,6 @@
 // first start asks for the player's own ROM (a button that opens the file picker, or the file dropped on the window),
 // imports it (port_import.c) and then offers to bring a save of Medabots Expanded into the first free save slot.
 // Drawn with the build's own fonts (no game graphics: the game is not there yet). Keyboard, controller and mouse.
-#define _WIN32_WINNT 0x0601
-#include <windows.h>
-#include <commdlg.h>
-#include <direct.h>
 #include <SDL2/SDL.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -15,6 +11,7 @@
 #include "port.h"
 #include "port_first_run.h"
 #include "port_options.h"
+#include "port_os.h"
 #include "port_packs.h"
 
 int gPortStartScale = 4;
@@ -82,7 +79,7 @@ static void do_save(const char *path) {
         return;
     }
     snprintf(dir, sizeof(dir), "%ssaves", port_data_dir());
-    _mkdir(dir);
+    port_os_mkdir(dir);
     for (k = 0; k < PORT_SLOTS; k++) {
         snprintf(slot, sizeof(slot), "%s/slot%02d.sav", dir, k + 1);
         if (stat(slot, &st))
@@ -133,22 +130,14 @@ static int pack_in(const char *id) {
     return port_pack_cached(id);
 }
 
-// The file picker; out: the path in UTF-8 (as SDL_LoadFile reads it): any name, accents and Japanese included.
+// The file picker. On a system without one: the line that says the file can be dragged onto the window.
 static int pick(int save, char *out, size_t n) {
-    OPENFILENAMEW ofn;
-    wchar_t path[1024] = L"", title[128];
-    memset(&ofn, 0, sizeof(ofn));
-    out[0] = 0;
-    MultiByteToWideChar(CP_UTF8, 0, str(save ? "pfr_save" : "pfr_pick"), -1, title, 128);
-    ofn.lStructSize = sizeof(ofn);
-    ofn.lpstrFilter = save ? L"Medabots (*.sav, *.srm)\0*.sav;*.srm\0*.*\0*.*\0" : L"Game Boy Advance (*.gba)\0*.gba\0*.*\0*.*\0";
-    ofn.lpstrFile = path;
-    ofn.nMaxFile = 1024;
-    ofn.lpstrTitle = title;
-    ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
-    if (!GetOpenFileNameW(&ofn))
-        return 0;
-    return WideCharToMultiByte(CP_UTF8, 0, path, -1, out, (int)n, NULL, NULL) > 0;
+    int r = port_os_pick(save ? PORT_PICK_SAVE : PORT_PICK_ROM, str(save ? "pfr_save" : "pfr_pick"), out, n);
+    if (r < 0 && S.state == ASK)
+        S.err = "pfr_drop";
+    else if (r < 0)
+        snprintf(S.note, sizeof(S.note), "%s", str("pfr_drop")), S.note_bad = 1;
+    return r > 0;
 }
 
 static void set_lang(int k) {

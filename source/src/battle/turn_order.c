@@ -152,6 +152,15 @@ void determine_battle_part_action_priority(void) {
         gBattleWork.partBlockReason[2] = 2;
     if (gBattleBots[gBattleWork.commandBot].parts[2].armor == 0)
         gBattleWork.partBlockReason[2] = 1;
+#if EXP_MEDACHANGE_DRIVE
+    {
+        u32 k;
+
+        for (k = 0; k < 3; k++) // no target shown for what can't be chosen
+            if (medachange_refusal(gBattleWork.commandBot, k + 1))
+                gBattleWork.partBlockReason[k] = 1;
+    }
+#endif
 }
 
 // Sprite 9 marks the target of the selected part (parts[].aiTargetBot = target record + 1, aiTargetPart = target part +

@@ -92,7 +92,7 @@ Head and arms:
 | field | range | meaning |
 |---|---|---|
 | `medal_compat` | 0-29 | Medal compatibility (one of the game's 30 Medals) |
-| `technique` | 0-59 | the skill (the game's list) |
+| `technique` | 0-70 | the skill: the game's list (0-59) or a Medarot 3 action (60-70, below) |
 | `speciality` | 0-7 | the part's speciality (the game's 8) |
 | `female` | 0-1 | female part |
 | `armor` | 1-255 | |
@@ -103,6 +103,22 @@ Head and arms:
 | `radiation` | 0-255 | |
 | `buy_price` | 0-255 | the shop price is this × 100 |
 | `u10`, `u12`-`u15` | 0-255 | bytes whose use is not known: keep the base's |
+
+Medarot 3 actions, techniques 60-70 (Meda2 ReCore only; none of the game's parts has them):
+
+| technique | name | what it does |
+|---|---|---|
+| 60 | Reflect | A stance, like the CntrAttk's: any hit on the bot is sent back. Works with a chance of 50% + success (at most 95%). |
+| 61 | DmgReduce | A stance: each hit loses the part's power (at least 1 is left). Same chance. |
+| 62 | PerfDisabl | A stance: the next hit is nullified, then the stance ends. Same chance. |
+| 63 | Countdown | Attack; on a hit the target gets a countdown and shuts down at its next action once time is up. The more power, the shorter the time (400 / power). No trap, guard or stance stops it. |
+| 64 | Homesick | Attack, as the Countdown; while charging, the target may turn back without acting (power / 4 % each moment). |
+| 65 | ScanClear | The target's team loses its Scout bonus. It can Scout again. |
+| 66 | ConcealClr | The target's team loses its Conceal. It can Conceal again. |
+| 67 | Buff Clear | The target loses its positive effects (AutoRecover, Boost, Conceal, Power Up, Iron Wall, guards against statuses) and gets none while the status lasts (success = its time). |
+| 68 | StanceBrk | The target guarding or in a stance loses the part it does it with (the head: it is defeated). Else it fails. |
+| 69 | SpdChange | As the Change: the part turns into a random part with Sword, Hammer, Rifle, Chain Gun, Missile, Scout, Shot Trap or Boost Chrg. |
+| 70 | AilChange | The same, into a part with Bug, Virus, Thunder, Freeze, Wave, Hold, Fire, Melt, Countdown or Homesick. |
 
 Legs:
 
@@ -145,10 +161,56 @@ bots/starfinch/art/right_arm_1.png
 - **Size:** the piece's (16x16, 32x32, 64x32...). A PNG of another size is refused with the size it must be.
 - **Colours:** every pixel is transparent (alpha under 128) or one of the bot's 16 colours: its `palette`, or without
   one the base's head colours. Compared at 5 bits per channel. A pixel of another colour is refused with its place.
-- **Pivot and joints** stay the base's: draw the piece where the base's is. On the right side the game draws each
-  arm with the other arm's picture, mirrored, so a bot with its own arms looks the same from both sides.
+- **Pivot and joints** are the base's: draw the piece where the base's is, or move its turning point with
+  [`pivots`](#pivots-optional); for a skeleton of its own see [`rig`](#rig-optional). On the right side the game mirrors the bot
+  and draws each arm with the other arm's picture; the pieces for which the base has a picture of that side alone
+  (the forearms of Metabee and Rokusho) keep their own, so each arm still holds its weapon.
 - **The Medachange form** (a bot with `medachange`): `form_<part>_<n>.png` are the pieces of the form it borrows,
   in the form's own colours (each part's first piece's palette). They show whenever the bot is drawn transformed.
+
+### `pivots` (optional)
+
+```json
+"pivots": { "left_arm_1": [2, -6], "legs_2": [-1, 3] }
+```
+
+A bot whose own art has other proportions comes apart when it moves: its forearm turns around the place of the base's
+elbow. Here a piece (named as its picture, `<part>_<n>`) gets its turning point moved: `[right, down]` in pixels from
+the base's pivot, -32 to 32, as the bot is drawn on the left side. The standing Medabot stays the same; only its moves
+change. The Medachange form keeps the form's own.
+
+### `rig` (optional)
+
+A bot with a skeleton of its own: its pictures have any size (up to 128x128) and any colours, and the file says where
+each one turns and where it hangs. The base still gives the moves, so choose one with the same pieces.
+
+```json
+"rig": {
+  "head_1":      { "pivot": [10, 25], "joint": [-1, -10] },
+  "right_arm_0": { "pivot": [5, 4], "joint": [-9, 0] },
+  "right_arm_1": { "pivot": [6, 1], "joint": [-1, 7], "depth": -3, "side2": { "pivot": [7, 1] } }
+}
+```
+
+| field | meaning |
+|---|---|
+| `pivot` | the pixel of the picture it turns around, `[right, down]` from its top left corner |
+| `joint` | where that point sits: `[right, down]` from the pivot of the piece it hangs from (-128 to 128) |
+| `depth` | -40 to 40, added to the depth of the piece it hangs from: lower is nearer the viewer |
+| `side2` | `pivot`, `joint` and `depth` again for the right side of the field, as seen there |
+
+What a piece leaves out is the base's. The pictures are in `bots/<key>/art/` as above, without the size and colour rules:
+`<part>_<n>.png` is the bot on the left side, and `<part>_<n>_side2.png` (optional) the same piece on the right side, drawn
+as it is seen there. Without it the game mirrors the first. Unlike a bot of the game, each arm keeps its own picture on
+both sides. A piece with no picture is not drawn.
+
+The game's poses push the shoulders and other pieces aside, for the wide shoulders of its own bots. A bot with a rig stays
+together, as in Navi: the head and the arms only turn, each in its place on the piece it hangs from (a shoulder: on the
+body, `head_0`), and the body turns on the hip's `pivot` (`legs_0`). Thighs and feet follow the poses, but never go further from
+the picture they hang from than when standing. So put each `pivot` where the two pictures meet.
+
+`palette` then only colours the small Medabot of the field and the lists. `pivots` is not for a bot with a rig, and a rig
+needs its pictures. At most 255 bots have one.
 
 ### `medachange` (optional)
 
@@ -168,7 +230,7 @@ its legs and its three Drives); `legs` and `drives` change them field by field.
 |---|---|
 | `form` | 1-53: the game's form (`--mod-check` prints `medachange: form N`) |
 | `legs` | `leg_type` (100-106), `propulsion`, `evasion`, `defense`, `proximity`, `remoteness` (0-255) |
-| `drives.a`, `.b`, `.c` | the Drives that take the place of head, right arm and left arm in the form: `technique` (0-59), `type`, `success`, `power`, `effect`, `anim` (255 = the technique's; or the name of one of the mod's [moves](#moves)), `emit` ([dx, dy], -128 to 127), `chain`, `class`, `amount` (0-255) |
+| `drives.a`, `.b`, `.c` | the Drives that take the place of head, right arm and left arm in the form: `technique` (0-70), `type`, `success`, `power`, `effect`, `anim` (255 = the technique's; or the name of one of the mod's [moves](#moves)), `emit` ([dx, dy], -128 to 127), `chain`, `class`, `amount` (0-255), `mf` (0-80: the Medaforce it costs, only where [the Drive pays](#medachange-paid-by-the-drive); left out: what the form's own Drive costs) |
 
 The form's picture is in the Navi pack: with the pack off the bot has no Medachange (`--mod-check` says so). It
 transforms in every ruleset the mod plays in, CUSTOM and the mod's own included.
@@ -234,9 +296,29 @@ is one: 2CORE plus two extra Medabots. A mod with rulesets needs no `bots/` fold
 | `name` | at most 16 characters; a text, or one per language (`en-US` required) |
 | `description` | at most 90 characters, two lines on the RULES screen (`|` breaks the line) |
 | `base` | `2core`, `shingata` or `navi`: the ruleset it starts from (its story, Medals, fixed encounters; `shingata` and `navi` need that pack). `none`: a total conversion; it plays on 2CORE's tables with none of the groups the Expanded adds, and the mod brings the rest |
-| `bots` | bot keys of the Expanded's fixed encounters (`data/encounters_new.json`: `core/...`, `shingata/...`, `navi/...`, `binario/...`): every group of each one is added to the base's. Optional with `base: none` |
+| `bots` | bot keys of the Expanded's fixed encounters (`data/encounters_new.json`: `core/...`, `shingata/...`, `navi/...`, `binario/...`): every group of each one is added to the base's. Optional with `base: none` and with `medachange` |
+| `medachange` | `drive`: [the Drive pays for the Medachange](#medachange-paid-by-the-drive). `gauge`, or left out: the game's own way, a full gauge |
 
 Up to 4 rulesets a mod, 32 bots a ruleset. A save made with a mod's ruleset waits, locked, while the mod is off.
+
+### Medachange paid by the Drive
+
+The game asks for a full Medaforce gauge and a whole action to transform. With `"medachange": "drive"` in the ruleset:
+
+- Transforming is free. It still needs the four parts of the set, none broken.
+- It comes in the same action as a Drive: MF, Medachange, then the Drive. The Medabot stays in the form, hit or miss, until
+  Change back, which works the same way: the Medabot changes back and uses the part picked.
+- Each Drive has its cost, 0 to 80 of the gauge, paid each time it is used. Most cost nothing. The strong ones cost 20, 40 or
+  60. The gauge shows how much would go. With less than that the Drive cannot be picked ("MF low").
+- Force Bind stops anyone from transforming. A Medabot already in its form stays in it and keeps its Drives.
+- Opponents transform about once in four choices, when they have the Medaforce for a Drive. They never pick one they cannot pay.
+- Link battles keep the game's own way.
+- The attack's scene shows the change, about a second, and then the move. How the Medabot moves in it follows the
+  `leg_type` of the form, the mod's own if it gives one. A Drive without that scene (support, or the option that skips
+  the battle scenes) shows no change.
+
+`mods_example/drive_medachange` is NAVI with this rule (it needs the Navi pack): copy it to `mods/` to play it. A mod's bot
+sets its own costs with `mf` in its [Drives](#medachange-optional).
 
 ### `start`: how a new game begins
 
@@ -268,7 +350,7 @@ A ruleset can say how its NEW GAME (and NEW GAME+) begins, instead of the base's
 | `money` | the wallet, in cents: 0-99999 (`5000` is $50.00). Without it the game's $0 |
 | `team` | up to 3 Medabots, already built: `bot` gives its four parts (a bot of the game, or one of the mod's own by its key, `"starfinch"`); `head`, `right_arm`, `left_arm`, `legs` pick part by part (and override `bot`'s). The four parts must share a gender. `medal` is required, a different one for each Medabot. A part of a pack that is off leaves that Medabot out |
 | `medals` | Medals more in the Medals list (a start with `team` or `medals` opens with the Medawatch on: B in the field) |
-| `parts` | Medaparts more: a bot (its four) or one part, `<bot>/head` (`right_arm`, `left_arm`, `legs`) |
+| `parts` | Medaparts more, up to 64 entries: a bot (its four; one of the mod's own by its key too) or one part, `<bot>/head` (`right_arm`, `left_arm`, `legs`) |
 
 A bot is its number, its name as the game writes it (`METABEE`, any case) or a key of the Expanded's plan
 (`binario/metalbeetle`). A Medal is its number (0-29) or its name (`kabuto`); a mod's new Medal (030-593,
@@ -622,13 +704,43 @@ game's. What the file leaves out stays as the game has it.
 | `attribute` | 0-26: its Attribute (the Ability page; it also sets an opponent's skill levels) |
 | `aim` | 0-7: its Aim skill type |
 | `compatibility` | 0-10: its compatibility icon |
-| `forms` | 4 levels (1-100, or `null` for none): from each one the Medal's sprite takes its next form |
+| `forms` | 4 levels (1-100, or `null` for none), each above the one before, and nothing after a `null`: from each one the Medal's sprite takes its next form |
 | `skills` | 8 numbers 0-100: how much each skill grows every 10 levels (a new Medal starts at that step times its level / 10 + 1) |
 | `medaforce` | 3 Medaforces 0-51: the ones that open at levels 10, 30 and 60 |
+| `evolve` | 1-4 rules: the Medal it becomes on a level-up ([Evolution](#evolution)) |
+
+Numbers are whole numbers. Any other key is refused (`medals/006.json: "atribute" is not a Medal key`), so a typo does
+not go unnoticed.
 
 A Medal the player already has keeps the name it was given (a name is the player's once picked). Kuwagata and Kabuto
 offer "Rokusho" and "Metabee" when found, as in the game. `--mod-check` prints `medals: N`; a broken file names itself
 (`medals/006.json: "attribute" is 0-26`) and keeps the mod off.
+
+### Evolution
+
+`evolve` makes a Medal become another one when it levels up after a won Robattle, as in the later Medarot games:
+
+```json
+{"evolve": [
+  {"to": 31, "level": 30, "skill": 2, "min": 40},
+  {"to": 32, "level": 30}
+]}
+```
+
+| key | what |
+|---|---|
+| `to` | the Medal it becomes: a game Medal (0-29) or one of the mod's new ones (it must have its `medals/NNN.json`); not itself |
+| `level` | 1-100: the level it must have reached |
+| `skill`, `min` | optional, together: skill type 0-7 (Strike, Berserk, Shoot, Aim, Defend, Heal, Support, Interrupt) and the level 0-100 it must have |
+
+At each level-up the rules are checked in order and the first that holds wins, so a list makes branches (a high Shoot
+skill one way, any other the other way). A rule whose `to` the player already owns does not hold: the game keeps one
+Medal of each kind, so the next rule is tried, and with none left the Medal stays as it is.
+
+The Medal keeps its level, experience, skill levels and the name it was given; its kind, Attribute, Aim,
+compatibility, Medaforces, growth from then on and form are the new one's. The level-up scene plays the change (the
+old Medal's picture, kind and icon, the flash, the new one's), and the Medabot wearing it wears the new one. Opponents'
+Medals don't evolve.
 
 ### Medal pictures
 
@@ -841,7 +953,7 @@ prints `ok: N bots, N rulesets, N scenes, N lines` or the first error, for examp
 | `manifest.json missing` / `manifest.json: version missing` | add the file / field |
 | `bots/x.json: invalid JSON at line 3` | a comma or quote out of place on that line |
 | `bots/x.json: base "Y" is not a bot of the game` | the base's English name or number |
-| `bots/x.json: head.technique 99 out of range 0-59` | the tables above |
+| `bots/x.json: head.technique 99 out of range 0-70` | the tables above |
 | `bots/x.json: names.en-US.head is longer than 14 characters` | shorten it |
 | `bots/x.json: "★" is not in the pt-BR font` | a character the game cannot draw |
 | `bots/x.json: key repeated` | two file names that give the same key (`Big-Bot.json`, `big_bot.json`) |

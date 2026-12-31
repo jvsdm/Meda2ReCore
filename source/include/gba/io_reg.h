@@ -19,7 +19,7 @@
 
 // BIOS interrupt check flags and IRQ vector, at the top of IWRAM.
 #define INTR_CHECK (*(u16 *)0x03007FF8)
-#define INTR_VECTOR (*(void **)0x03007FFC)
+#define INTR_VECTOR (*(void *PTR32 *)0x03007FFC)
 
 #define REG_ADDR_DISPCNT (REG_BASE + 0x000)
 #define REG_ADDR_DISPSTAT (REG_BASE + 0x004)

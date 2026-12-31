@@ -3,6 +3,10 @@
 
 // Robattle part select: part icons, names, skill info, head uses
 
+#if EXP_MEDACHANGE_DRIVE
+u32 part_select_refused(void);       // the selected action can't be chosen (medachange_refusal)
+void part_select_draw_cost(u32 on); // the selected Drive's cost on the Medaforce gauge; 0 the gauge again
+#endif
 u32 part_skill_is_passive(u32 rec, u32 part); // 1 if the part's skill id (data[1]) is 0x18-0x1A, 0x28 or 0x35
 void part_select_init_cursor(void);
 void part_select_init_center_icon(void);

@@ -2,21 +2,29 @@
 
 Steps:
   1. the GBA ROM of this tree (tools/native/build_rom.py), unless --no-rom;
-  2. src/**/*.c, platform/pc/*.c and the embedded Lua 5.4 (platform/pc/third_party/lua) with the 32-bit MinGW GCC
-     (w64devkit x86);
+  2. src/**/*.c, platform/pc/*.c and the embedded Lua 5.4 (platform/pc/third_party/lua) with Clang, as a 64-bit
+     program whose stored pointers are the GBA's 4 bytes (include/ptr32.h, tools/native/ptr32_ir.py);
   3. every symbol the C uses but does not define (data still in the ROM's .s files, RAM variables of
-     symbols.ld) is set to its address in the GBA ELF (build_native/defsyms.ld);
+     symbols.ld) is set to its address in the GBA ELF (build_native/defsyms.s);
   4. link against SDL2 at a fixed image base (no relocation, so those absolute addresses stay valid);
   5. funcs.txt: GBA address -> native address of every function, for calls through pointers in the ROM data;
   6. patches/: the game image is never shipped. medabots.bps turns Medabots - Rokusho (USA) into this build's
      image; the other patches turn the other releases (Rokusho EU, Metabee USA/EU) into Rokusho (USA). The exe
      imports the player's ROM with them on first boot (platform/pc/port_import.c).
 
-Toolchain: D:/build-tools/w64devkit-x86 and D:/build-tools/SDL2-2.32.10 (env MEDABOTS_NATIVE_CC, MEDABOTS_SDL2).
+Toolchain: D:/build-tools/llvm-mingw-x86_64 and D:/build-tools/SDL2-2.32.10 (env MEDABOTS_NATIVE_CC, MEDABOTS_SDL2).
+
+On Linux (x86-64) it makes build_native/medabots with the system's clang and lld, with --kit: the GBA side and the
+translations are built on Windows and come in the kit. There MEDABOTS_NATIVE_CC is the folder of another clang,
+MEDABOTS_SDL2 an SDL2 prefix (include/, lib/), default the system's, and MEDABOTS_SYSROOT an older system's root to
+build for (tools/native/linux/).
 """
-import argparse, json, os, re, shutil, subprocess, sys
+import argparse, hashlib, json, os, re, shutil, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ptr32_ir
 
 ROOT = Path(__file__).resolve().parents[2]
 # the ../Medabots project (toolchain, ROM finder, data); env MEDABOTS_DIR when this tree is elsewhere (an Expanded
@@ -24,13 +32,34 @@ ROOT = Path(__file__).resolve().parents[2]
 MEDABOTS = Path(os.environ.get("MEDABOTS_DIR", ROOT.parent / "Medabots"))
 OUT = ROOT / "build_native"
 OBJ = OUT / "obj"
-CCDIR = Path(os.environ.get("MEDABOTS_NATIVE_CC", "D:/build-tools/w64devkit-x86/bin"))
-SDL = Path(os.environ.get("MEDABOTS_SDL2", "D:/build-tools/SDL2-2.32.10/i686-w64-mingw32"))
+WIN = sys.platform == "win32"
+CCDIR = Path(os.environ.get("MEDABOTS_NATIVE_CC", "D:/build-tools/llvm-mingw-x86_64/bin" if WIN else "/usr/bin"))
+SDL = Path(os.environ.get("MEDABOTS_SDL2", "D:/build-tools/SDL2-2.32.10/x86_64-w64-mingw32" if WIN else "/usr"))
 ARM_NM = MEDABOTS / "tools/arm-gcc/bin/arm-none-eabi-nm.exe"
-CC = str(CCDIR / "gcc.exe")
-NM = str(CCDIR / "nm.exe")
-CFLAGS = ["-O2", "-g", "-std=gnu89", "-DPORTABLE", "-funsigned-char", "-fno-strict-aliasing", "-fwrapv", "-fno-aggressive-loop-optimizations", "-mno-ms-bitfields",
-          "-fno-omit-frame-pointer", "-I", "include", "-I", str(SDL / "include"), "-w"]
+CC, NM = (str(CCDIR / "clang.exe"), str(CCDIR / "llvm-nm.exe")) if WIN else (str(CCDIR / "clang"), "nm")
+EXE_NAME = "medabots.exe" if WIN else "medabots"
+CFLAGS = ["-O2", "-g", "-std=gnu89", "-DPORTABLE", "-DPORT_PTR32", "-fms-extensions", "-funsigned-char",
+          "-fno-strict-aliasing", "-fwrapv", "-fno-omit-frame-pointer", "-I", "include", "-w",
+          # a wrong pointer width between two declarations is only a warning for C: here it stops the build
+          "-Werror=incompatible-pointer-types", "-Werror=int-conversion", "-Werror=incompatible-function-pointer-types"]
+# The program sits at a fixed address above the GBA areas (0x02000000-0x0A000000; it may grow past 28 MB) and is never
+# relocated: the GBA addresses linked into it stay valid. Its memory is below 2 GB, so an address fits the 4 bytes of a
+# stored pointer: Windows gives a program without high-entropy ASLR its stack and heap from the bottom up,
+# port_os_linux.c arranges it on Linux. (Not /LARGEADDRESSAWARE:NO: that moves the system's DLLs too, and a thread
+# another program starts in this one, an overlay's or Ctrl+C's, would jump to where they are not.)
+if WIN:
+    ARCH = ["-fno-auto-import"]
+    CFLAGS += ["-mno-ms-bitfields", "-I", str(SDL / "include")]
+    LDFLAGS = ["-L", str(SDL / "lib"), "-lSDL2", "-lm", "-lcomdlg32", "-Wl,--disable-dynamicbase", "-Wl,--nxcompat",
+               "-Wl,--disable-high-entropy-va", "-Wl,--image-base,0x10000000", "-mconsole"]
+else:
+    root = os.environ.get("MEDABOTS_SYSROOT")
+    ARCH = ["--target=x86_64-linux-gnu", "-fno-pie", *([f"--sysroot={root}"] if root else [])]
+    CFLAGS += ["-I", str(SDL / "include")] if "MEDABOTS_SDL2" in os.environ else []
+    LDFLAGS = [*ARCH, "-no-pie", "-fuse-ld=lld", *(["-L", str(SDL / "lib")] if "MEDABOTS_SDL2" in os.environ else []),
+               "-lSDL2", "-lm", "-lpthread", "-Wl,--image-base=0x10000000", "-Wl,-z,noexecstack", "-Wl,-rpath,$ORIGIN/lib"]
+
+
 
 
 def make_defines():
@@ -59,6 +88,13 @@ def compile_all(force):
     OBJ.mkdir(parents=True, exist_ok=True)
     srcs = sorted(ROOT.glob("src/**/*.c")) + sorted(ROOT.glob("platform/pc/*.c")) + sorted(ROOT.glob("platform/pc/third_party/*.c")) + sorted(ROOT.glob("platform/pc/third_party/lua/*.c")) + sorted(OUT.glob("ui_text*.c")) + sorted(OUT.glob("game_text*.c")) + [OUT / "name_grid.c", OUT / "rulesets.c", OUT / "form_panel.c", OUT / "wide_scenes.c", OUT / "mod_tables.c", OUT / "pack_ids.c", OUT / "kana_font.c"]
     newest_h = max(p.stat().st_mtime for p in list(ROOT.glob("include/**/*.h")) + list(ROOT.glob("platform/pc/*.h")))
+    # another compiler, other flags or other corrections: every object is old, whatever its date
+    how = hashlib.sha1("\n".join([run([CC, "--version"]).stdout, *ARCH, *CFLAGS,
+                                  Path(ptr32_ir.__file__).read_text(encoding="utf-8")]).encode()).hexdigest()
+    made = OBJ / "made_with.txt"
+    if not made.exists() or made.read_text() != how:
+        force = True
+        made.unlink(missing_ok=True)
     jobs = []
     for s in srcs:
         rel = s.relative_to(ROOT).as_posix()
@@ -71,9 +107,21 @@ def compile_all(force):
         rel, o = job
         extra = ["-I", "platform/pc"] if rel.startswith(("platform/", "build_native/")) else []
         if rel.startswith("platform/pc/third_party/lua/") or rel.endswith("stb_vorbis.c"):   # Lua 5.4 (MIT): its own flags, none of the game's
-            r = run([CC, "-c", "-O2", "-g", "-std=gnu99", "-w", rel, "-o", str(o)])
+            r = run([CC, "-c", *ARCH, "-O2", "-g", "-std=gnu99", "-w", rel, "-o", str(o)])
         else:
-            r = run([CC, "-c", *CFLAGS, *extra, rel, "-o", str(o)])
+            # three steps, with ptr32_ir.py's corrections between them: read the C, optimise, make the code
+            ir, raw = o.with_suffix(".ll"), ["-Xclang", "-disable-llvm-passes"]
+            ll = ["-S", "-emit-llvm", "-o", str(ir)]
+            for args, then in (([*raw, "-fno-discard-value-names", *CFLAGS, *extra, *ll, rel], ptr32_ir.before),
+                               (["-O2", "-w", *ll, "-x", "ir", str(ir)], ptr32_ir.fix),
+                               (["-O2", "-w", *raw, "-c", "-o", str(o), "-x", "ir", str(ir)], None)):
+                r = run([CC, *ARCH, *args])
+                if r.returncode:
+                    break
+                if then:
+                    ir.write_text(then(ir.read_text(encoding="utf-8")), encoding="utf-8", newline="\n")
+                else:
+                    ir.unlink()
         if r.returncode:
             failed.append((rel, r.stderr))
 
@@ -82,6 +130,8 @@ def compile_all(force):
     for rel, err in failed:
         print(err)
     print(f"compiled {len(jobs)} of {len(srcs)} files, {len(failed)} failed")
+    if not failed:
+        made.write_text(how)
     return not failed, [OBJ / (s.relative_to(ROOT).as_posix().replace("/", "_")[:-2] + ".o") for s in srcs]
 
 
@@ -153,19 +203,19 @@ def write_defsyms(objs, arm):
             defined.add(p[2])
     lines, missing = [], []
     for u in sorted(undefined - defined):
-        name = u[1:] if u.startswith("_") else u
+        name = u
         # gPortRom_<name>: the GBA ELF's <name> when the port's C defines <name> itself (a bigger table filled from
         # the game's at boot, e.g. the Medals' in platform/pc/port_medals_wide.c)
         if name.startswith("gPortRom_") and name[9:] in arm:
-            lines.append(f"{u} = 0x{arm[name[9:]][0]:08X};")
+            lines.append(f".globl {u}\n.set {u}, 0x{arm[name[9:]][0]:08X}")
             continue
         # Only data (the data / graphics / sound / map .s files and the addresses of symbols.ld): code the C does not
         # define (memset, the BIOS calls, ...) comes from the PC libraries or platform/pc.
         if name in arm and data_owner.get(name, True):
-            lines.append(f"{u} = 0x{arm[name][0]:08X};")
+            lines.append(f".globl {u}\n.set {u}, 0x{arm[name][0]:08X}")
         else:
             missing.append(u)
-    (OUT / "defsyms.ld").write_text("\n".join(lines) + "\n")
+    (OUT / "defsyms.s").write_text("\n".join(lines) + "\n")
     print(f"{len(lines)} symbols taken from the GBA build")
     return missing
 
@@ -176,7 +226,7 @@ def write_funcs(exe, arm):
     for line in run([NM, str(exe)]).stdout.splitlines():
         p = line.split()
         if len(p) == 3 and p[1] in "Tt":
-            name = p[2][1:] if p[2].startswith("_") else p[2]
+            name = p[2]
             if name in native:
                 dup.add(name)
             native[name] = int(p[0], 16)
@@ -238,6 +288,8 @@ def main():
                     help="hd: folder of Kenney's Input Prompts (CC0): adds the Xbox, PlayStation and keyboard sets "
                          "(chosen at run time: --buttons, Auto by the last device)")
     a = ap.parse_args()
+    if not WIN and not a.kit:
+        sys.exit("on Linux: --kit <folder> (tools/native/build_kit.py makes it on Windows)")
     if a.kit:
         return build_from_kit(a.kit.resolve(), a.force)
     # the languages: with --lang, every translation next to it (Medabots-Translation/translation/<lang>/ui_text.txt;
@@ -326,11 +378,8 @@ def main():
     arm = arm_symbols()
     missing = write_defsyms(objs, arm)
     # The rest (C library, SDL, Windows) comes from the libraries at link time.
-    exe = OUT / "medabots.exe"
-    r = run([CC, "-o", str(exe), *map(str, objs), str(OUT / "defsyms.ld"), "-L", str(SDL / "lib"), "-lSDL2",
-             "-lm", "-lcomdlg32", "-Wl,--disable-dynamicbase", "-Wl,--nxcompat", "-Wl,--image-base,0x10000000",  # above the GBA areas (0x02000000-0x0A000000): the exe may grow past 28 MB
-             
-             "-mconsole"])
+    exe = OUT / EXE_NAME
+    r = run([CC, "-o", str(exe), *map(str, objs), str(OUT / "defsyms.s"), *LDFLAGS])
     if r.returncode:
         print(r.stdout, r.stderr)
         sys.exit("link failed")
@@ -365,15 +414,14 @@ def build_from_kit(kit, force):
         sys.exit(1)
     arm = arm_symbols()
     missing = write_defsyms(objs, arm)
-    exe = OUT / "medabots.exe"
-    r = run([CC, "-o", str(exe), *map(str, objs), str(OUT / "defsyms.ld"), "-L", str(SDL / "lib"), "-lSDL2",
-             "-lm", "-lcomdlg32", "-Wl,--disable-dynamicbase", "-Wl,--nxcompat", "-Wl,--image-base,0x10000000",
-             "-mconsole"])
+    exe = OUT / EXE_NAME
+    r = run([CC, "-o", str(exe), *map(str, objs), str(OUT / "defsyms.s"), *LDFLAGS])
     if r.returncode:
         print(r.stdout, r.stderr)
         sys.exit("link failed")
     write_funcs(exe, arm)
-    shutil.copy2(SDL / "bin/SDL2.dll", OUT)
+    if WIN:
+        shutil.copy2(SDL / "bin/SDL2.dll", OUT)
     for d in ("patches", "packs"):
         (OUT / d).mkdir(exist_ok=True)
         for f in (kit / d).iterdir():

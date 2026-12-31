@@ -9,7 +9,7 @@ There are six slots. Each keeps its own game, its own ruleset and a picture of w
   until the new one is saved.
 - A NEW GAME+ save shows a star in its bar.
 
-The files are in the data folder (`%APPDATA%\Meda2 ReCore\saves`, or next to the exe with `portable.txt`):
+The files are in the data folder (`%APPDATA%\Meda2 ReCore\saves`, on Linux `~/.local/share/Meda2 ReCore/saves`, or next to the exe with `portable.txt`):
 `slot01.sav` to `slot06.sav`, with the slot's picture and details beside each.
 
 ## Bringing a Medabots Expanded save

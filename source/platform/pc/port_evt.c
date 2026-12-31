@@ -1,11 +1,11 @@
 // Map scripts in text: the .evt assembler (port_evt.h), a port of ../Medabots/tools/events_text.py's asm().
 #include <ctype.h>
-#include <dirent.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "third_party/cJSON.h"
+#include "port_os.h"
 #include "port_evt.h"
 
 #define MULTI 0x2F // Switch_Event_Counter: a jump table, one byte a counter value
@@ -534,20 +534,20 @@ int port_evt_asm_file(const struct PortEvtOps *ops, const char *path, const char
 int port_evt_asm_dir(const char *dir, const char *outdir) {
     char path[1100], err[300];
     struct PortEvtOps *ops;
-    DIR *d;
-    struct dirent *e;
+    PortDir *d;
+    struct PortDirent *e;
     int count = 0, bad = 0;
     snprintf(path, sizeof(path), "%s/_opcodes.json", dir);
     if (!(ops = port_evt_ops_load(path, err, sizeof(err)))) {
         printf("error: %s\n", err);
         return 1;
     }
-    if (!(d = opendir(dir))) {
+    if (!(d = port_opendir(dir))) {
         printf("error: %s: no such folder\n", dir);
         port_evt_ops_free(ops);
         return 1;
     }
-    while ((e = readdir(d)) && !bad) {
+    while ((e = port_readdir(d)) && !bad) {
         size_t n = strlen(e->d_name);
         uint8_t *bytes;
         int len;
@@ -569,7 +569,7 @@ int port_evt_asm_dir(const char *dir, const char *outdir) {
         free(bytes);
         count++;
     }
-    closedir(d);
+    port_closedir(d);
     port_evt_ops_free(ops);
     if (!bad)
         printf("ok: %d scripts\n", count);

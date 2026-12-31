@@ -33,7 +33,7 @@
 #define gPortraitPalettes gPortPortraitPalettes
 #endif
 
-typedef void (*Func)(void);
+typedef void (*PTR32 Func)(void);
 
 // RAM
 extern struct GameWork gGameWork;
@@ -64,7 +64,7 @@ extern u32 gSerialTransferHandlerIwram[0x48]; // IWRAM copy of serial_multiplaye
 extern const Func gGameModeHandlers[];        // game mode handlers (AgbMain)
 extern struct FieldEffectState gFieldEffect;
 extern struct FieldDebugWork gFieldDebug;
-extern u8 *gMapScriptData; // current map script data (banked, see read_map_script_byte)
+extern u8 *PTR32 gMapScriptData; // current map script data (banked, see read_map_script_byte)
 extern struct FieldWork gFieldWork;
 // The field's area id. Meda2 ReCore (PC) has room for 65535 areas: the high byte is kept in warp_unused0, which the
 // game never reads, marked by warp_unused1 = 0xFE (a save from before, without the mark, is in areas 0-255). A warp to
@@ -98,17 +98,17 @@ extern u8 gPortTileMap[512 + FIELD_TILE_MAP_SIZE + 512];
 #endif
 extern struct FieldScriptWork gFieldScriptWork;
 extern struct ScriptCmdWork gScriptCmdWork;
-extern struct SoundWork *gSoundWork;
+extern struct SoundWork *PTR32 gSoundWork;
 extern struct SoundWork gSoundWorkArea; // sound work area (soft_reset_to_title passes it to sound_init)
 extern struct Vec16 gBg1Scroll;         // BG1 scroll (field: map camera)
 extern struct FieldState gFieldState;
 extern struct BlendEffectState gBlendEffect;
-extern struct MenuWork *gMenuWork;
+extern struct MenuWork *PTR32 gMenuWork;
 extern struct EntityState gEntityStates[];
 extern struct Vec16 gBg2Scroll; // BG2 scroll
 extern struct Vec16 gBg3Scroll; // BG3 scroll
-extern u8 *gEventFlags;         // two 4-bit entries per byte (bit 3 / bit 7: flag, bits 0-2 / 4-6: count)
-extern u16 *gFieldTilemapBuf;
+extern u8 *PTR32 gEventFlags;         // two 4-bit entries per byte (bit 3 / bit 7: flag, bits 0-2 / 4-6: count)
+extern u16 *PTR32 gFieldTilemapBuf;
 extern struct FieldSceneParams gFieldSceneParams;
 extern struct LinkPackets gLinkPackets;
 extern s8 gLinkMultiplayerActive;      // multiplayer link active (soft_reset)
@@ -120,8 +120,8 @@ extern Func gVBlankCallback;           // called every vblank
 extern Func gVBlankOnceCallback;       // called at the next vblank, then reset to empty_callback
 extern Func gHBlankCallback;           // called by hblank_irq
 extern struct OamData gOamBuffer[128]; // copied to OAM in vblank_body
-extern struct SpriteWork *gSpriteWork;
-extern struct MedabotSpriteSlot *gMedabotSpriteSlots;
+extern struct SpriteWork *PTR32 gSpriteWork;
+extern struct MedabotSpriteSlot *PTR32 gMedabotSpriteSlots;
 extern u32 gVBlankOamMode;           // vblank_body OAM mode (0, 2)
 extern u8 gVBlankBgFlags;            // bit 0: vblank_body skips the BG scroll registers
 extern struct Vec16 gBgScrollOffset; // scroll added to every BG layer
@@ -187,8 +187,8 @@ extern struct SpriteTileRef gHeadPartSpriteNodes[][4];
 extern struct SpriteTileRef gRightArmPartSpriteNodes[][4];
 extern struct SpriteTileRef gLeftArmPartSpriteNodes[][4];
 extern struct SpriteTileRef gLegPartSpriteNodes[][8];
-extern struct SoundSongHeader *gSongTable[];        // song table (sound_init)
-extern struct SoundSongHeader *gSoundEffectTable[]; // sound effect table (sound_init)
+extern struct SoundSongHeader *PTR32 gSongTable[];        // song table (sound_init)
+extern struct SoundSongHeader *PTR32 gSoundEffectTable[]; // sound effect table (sound_init)
 extern struct SoundDrumKit gDrumKit;
 extern const u8 gInstrumentSamples[];  // sample pointers by SoundTrack.instrument
 extern const u8 gDrumSamples[];        // sample pointers by drum index
@@ -202,7 +202,7 @@ int port_player_sheet(int form); // platform/pc/port_start.c: a mod ruleset's st
 #define PLAYER_FORM_SHEET(form) gPlayerFormSpriteSheets[form]
 #endif
 extern const u8 gEventPictureSongs[];      // 4 per event picture: stop song?, song, after-mode (1 = play), song after
-extern const u16 *const gFieldSpritePalettes[]; // 16-colour OBJ palette per map sprite sheet id (NULL: none)
+extern const u16 *PTR32 const gFieldSpritePalettes[]; // 16-colour OBJ palette per map sprite sheet id (NULL: none)
 extern const u8 gFormTileActions[][8];   // field tile actions per player form (copied to gFieldWork.tile_actions)
 extern const u8 gSpriteSheetHasShadow[]; // per map sprite sheet id: give the sprite a shadow (sprite 0x90)
 extern const u8
@@ -214,19 +214,19 @@ extern const u8 gAreaMapSizes[][2];
 #endif
 extern const u8
     gDpadRemapFloorTiles[]; // AREA_DPAD_REMAP_ROOM, per tile: 1-4 = the gDpadRemaps row + 1 (remap_dpad_by_floor_tile)
-extern const struct AreaWarp *const gAreaWarps[];
-extern void (*const gMapScriptCommands[])(void); // map script command handlers
-extern void (*const gMapScriptUpdates[])(void);  // per-command update handlers, run each frame while cmd_busy is set
+extern const struct AreaWarp *PTR32 const gAreaWarps[];
+extern void (*PTR32 const gMapScriptCommands[])(void); // map script command handlers
+extern void (*PTR32 const gMapScriptUpdates[])(void);  // per-command update handlers, run each frame while cmd_busy is set
 extern const u8 gOppositeDirection[]; // indexed by the player's facing (gSpriteEntries[47].work[FIELD_SPR_ANIM_FACING])
 extern const u8 gPlayerFormScriptSpeedIds[]; // walk speed id by gFieldWork.player_form for scripted player walks
                                              // (gPlayerFormSpeedIds but form 9 walks normally)
-extern const u8 *const gAreaCollisionMaps[]; // per area: tile map
+extern const u8 *PTR32 const gAreaCollisionMaps[]; // per area: tile map
 extern const struct AreaGfx gAreaBgTilemaps[];
 extern const u8 gNpcFacingTowardPlayer[]; // NPC facing by the player's (gSpriteEntries[47].work[FIELD_SPR_FACING]): the
                                           // opposite one
 extern const u8 gWarpSoundEffects[];      // sound played when stepping on a warp, by gFieldSceneParams.warp_sound
 extern const u8 gShadowTilesLz[];         // the player's shadow (sprite 89), LZ77 OBJ tiles at 0x06017FC0
-extern const struct MapExit *const gAreaExits[]; // per area: 8-byte map exit records, 0xFF-terminated
+extern const struct MapExit *PTR32 const gAreaExits[]; // per area: 8-byte map exit records, 0xFF-terminated
 extern const u16 gSoundPsgNoteFreqs[];
 extern const u16 gSoundFifoVolumeMasks[];
 extern const u8 gSoundFifoVolumeBits[][16];
@@ -248,11 +248,11 @@ extern const u8 gMedalAttributeBaseSkills[]; // 8 bytes per Medal attribute: bas
 extern const u8 gAiPartOrders[][4];          // 32 part orders (0xFF = end) tried by select_bot_battle_action
 extern const u32 gMedapartNames[][4];        // Medapart name pointers: [part id][kind: head, right arm, left arm, legs]
 extern const u32 gItemNames[];               // item name strings by item id (17 bytes, item lists)
-extern vu32 *const gSoundFifoAddrs[];        // REG_FIFO_A, REG_FIFO_B
-extern vu32 *const gSoundTimerRegs[];        // REG_TM0CNT, REG_TM1CNT (sample rate timers of FIFO A / B)
+extern vu32 *PTR32 const gSoundFifoAddrs[];        // REG_FIFO_A, REG_FIFO_B
+extern vu32 *PTR32 const gSoundTimerRegs[];        // REG_TM0CNT, REG_TM1CNT (sample rate timers of FIFO A / B)
 extern const u8 gSoundFifoResetBits[];       // SOUNDCNT_H high byte: FIFO A / B reset
 extern const u16 gSoundFifoEnableBits[];     // SOUNDCNT_H: FIFO A / B left+right enable
-extern vu16 *const gSoundFifoDmaCnt[];
+extern vu16 *PTR32 const gSoundFifoDmaCnt[];
 extern const struct SoundTrackConfig gSoundTrackConfigs[13];
 extern const u8 gSoundOutputMasks[4];     // SOUNDCNT_L high byte: clears the left/right enables of PSG channel i
 extern const u8 gSoundOutputBits[4][4];   // [channel][output: 0 off, 1, 2, 3 both] SOUNDCNT_L high byte bits //
@@ -306,13 +306,13 @@ extern const struct ByteTable3 gRaceTeamSpriteParams; // guess: per team sprite 
 extern u8 gRaceRunnerSlots[3][3];    // [team][runner]: sprite slot of the runner (ROM; not const, the code reloads it
                                      // after stores)
 extern const u8 gRaceLegDelays[][7]; // [field][leg type]: frames per step of a runner
-extern bool32 (*const gRaceSpriteMotions[])(
+extern bool32 (*PTR32 const gRaceSpriteMotions[])(
     u8);           // race sprite animations, by gSpriteEntries[].work[RACE_SPR_MOTION] - 1 (race_run_sprite_motions)
 extern u8 gRaceId; // race (gRaces index), copied from gFieldSceneParams.race_id by race_init
 extern s32 gSceneStepFrames; // scene step frame counter, reset when a step finishes (scene_fade_out_step)
 extern u8 gSceneStep;        // scene step, gSceneFadeOutSteps index
-extern bool32 (*const gSceneFadeOutSteps[])(void); // scene steps (scene_fade_out_step)
-extern bool32 (*const gSceneFadeInSteps[])(void);  // transition steps (scene_fade_in_step)
+extern bool32 (*PTR32 const gSceneFadeOutSteps[])(void); // scene steps (scene_fade_out_step)
+extern bool32 (*PTR32 const gSceneFadeInSteps[])(void);  // transition steps (scene_fade_in_step)
 extern const u16 gTitleObjPalettes[]; // title OBJ palettes (0x60 colours), then 0x1C bytes copied to gSceneWork + 0xC
                                       // (title_screen_load_graphics)
 extern const Func gBombGameStates[];  // game mode 3 state 5 sub-states, by gGameSubState (bomb_game_dispatch)
@@ -327,7 +327,7 @@ extern const u16 gBombGameObjPalettes[]; // OBJ palettes (0xF0 colours)
 extern const s8 gHalfSineArc[];          // 64 steps of a half sine, 0..47..2: bounce / hop heights (bomb game, race)
 extern const Func
     gTitleScreenStates[]; // game mode 3 state 2 (title screen) sub-states, by gGameSubState (title_screen_update)
-extern s32 (*const gTitleSpriteEffects[])(u8); // title sprite effects, by gSpriteEntries[].work[TITLE_SPR_EFFECT] - 1:
+extern s32 (*PTR32 const gTitleSpriteEffects[])(u8); // title sprite effects, by gSpriteEntries[].work[TITLE_SPR_EFFECT] - 1:
                                                // 0 = done, 0xFF = hide (title_screen_update_sprite_effects)
 extern const u8 gTitleSpriteEffectPeriods[];   // title sprite effects: frame period, by work[TITLE_SPR_EFFECT] - 1
 extern const Func gStoryIntroHandlers[];       // game mode 3 state 3 (story intro) sub-states, by gGameSubState
@@ -337,10 +337,10 @@ extern const Func
 extern const Func gIntroSubStates[]; // game mode 3 state 1 (the animated intro after the logos) sub-states, by
                                      // gGameSubState (intro_update)
 extern const void
-    *const gStoryIntroTexts[]; // story intro texts, by page gSceneWork.param.h (dispatch_battle_event_script)
-extern const void *const gStoryIntroTiles[];       // story intro compressed tiles (to 0x06008000), by page
-extern const void *const gStoryIntroTilemaps[];    // story intro compressed tilemaps (30x20), by page
-extern const void *const gStoryIntroPalettes[];    // story intro palettes (0xE0 halfwords), by page
+    *PTR32 const gStoryIntroTexts[]; // story intro texts, by page gSceneWork.param.h (dispatch_battle_event_script)
+extern const void *PTR32 const gStoryIntroTiles[];       // story intro compressed tiles (to 0x06008000), by page
+extern const void *PTR32 const gStoryIntroTilemaps[];    // story intro compressed tilemaps (30x20), by page
+extern const void *PTR32 const gStoryIntroPalettes[];    // story intro palettes (0xE0 halfwords), by page
 extern const u8 gLicensedByLogoTiles[];            // boot logo 1: compressed BG tiles (boot_logos_load_licensed_by)
 extern const u8 gLicensedByLogoTilemap[];          // boot logo 1: compressed 30x20 tilemap
 extern const u16 gLicensedByLogoPalette[];         // boot logo 1: palette (16 colours)
@@ -387,22 +387,22 @@ extern const u16 gIntroScanTextPalette[];          // BG palette 8 (scan text)
 extern const u16 gIntroScanLabelPalette[];         // BG palette 9 (part name, counters)
 extern const u16 gIntroScanBgPalette0[];           // BG palette 0
 extern const u8 gIntroScanTextGlyphs[];            // compressed glyph strings, to gSceneWork.scanTextGlyphs
-extern const void *const gIntroSilhouetteTiles[2]; // compressed tiles ([1] to 0x06008C80, intro_load_silhouette_scene)
-extern const void *const gIntroSilhouetteMaps[2];  // compressed 20x20 tilemaps ([1] in intro_load_silhouette_scene)
-extern const void *const gIntroSilhouettePals[2];  // 16-colour palettes ([1] in intro_load_silhouette_scene)
-extern const void *const gIntroScanObjTiles[2];    // compressed OBJ tiles (intro_load_scan_sprites)
-extern const void *const gIntroObjPals[2];         // OBJ palettes (0x50 halfwords; [1] in intro_load_rokusho_sprite)
+extern const void *PTR32 const gIntroSilhouetteTiles[2]; // compressed tiles ([1] to 0x06008C80, intro_load_silhouette_scene)
+extern const void *PTR32 const gIntroSilhouetteMaps[2];  // compressed 20x20 tilemaps ([1] in intro_load_silhouette_scene)
+extern const void *PTR32 const gIntroSilhouettePals[2];  // 16-colour palettes ([1] in intro_load_silhouette_scene)
+extern const void *PTR32 const gIntroScanObjTiles[2];    // compressed OBJ tiles (intro_load_scan_sprites)
+extern const void *PTR32 const gIntroObjPals[2];         // OBJ palettes (0x50 halfwords; [1] in intro_load_rokusho_sprite)
 extern u8 gTransitionFramesPerLevel;               // scene step speed: frames per fade level
 extern u16 gTransitionWipeRows[];                  // BG0 tilemap offsets of the rows the wipe steps clear / fill
 extern u16 gTransitionFadeColor;                   // palette fade target color
-extern u16 *gTransitionSourcePalette;              // palette fade source palette (0x200 colors)
+extern u16 *PTR32 gTransitionSourcePalette;              // palette fade source palette (0x200 colors)
 extern u16 gTitleBg2PaTable[160];                  // title BG2 per-scanline values: BG2PA (title_screen_hblank, HBlank)
 extern u16 gTitleBg2XLowTable[160];                // BG2X_L per scanline
 extern u16 gTitleBg2XHighTable[160];               // BG2X_H per scanline
 extern u16 gTitleBg2ScrollX;    // title BG2 scroll counter, += 0x80 per frame (title_screen_build_wave_tables)
 extern u8 gTextArgBuffer[];     // scratch text: a name for a message argument, or a number rendered as text
 extern const u8 gRandomBytes[]; // random bytes, indexed by the low byte of gFrameCounter
-extern const void *const gRaceMessages[];  // referee lines of the race
+extern const void *PTR32 const gRaceMessages[];  // referee lines of the race
 extern const struct RaceInfo gRaces[];     // by gRaceId
 extern const u16 gRacePointerObjPalette[]; // OBJ palettes (inside the 0x080750D8 data blob)
 extern const u16 gRaceSignalObjPalettes[]; // OBJ palettes 12 and 11 (+0x30 entries) of the start signal
@@ -414,9 +414,9 @@ extern u8
     gNpcSpriteEntryBytes[]; // = (u8 *)&gSpriteEntries[49] (map object sprites), cleared by map_script_update_reload_map
 extern u8 gNpcEntityStateBytes[]; // = (u8 *)&gEntityStates[49]
 extern const void
-    *const gScriptItemMessages[]; // got / gave item, Medapart, money, Medal, Tinpet messages (map_script_update_give_*)
-extern const u32 *const gTextTable[];             // text pointers, banks 0-1 (guess)
-extern const u32 *const *const gTextBankTables[]; // text pointer tables, bank 2+ (guess)
+    *PTR32 const gScriptItemMessages[]; // got / gave item, Medapart, money, Medal, Tinpet messages (map_script_update_give_*)
+extern const u32 *PTR32 const gTextTable[];             // text pointers, banks 0-1 (guess)
+extern const u32 *PTR32 const *PTR32 const gTextBankTables[]; // text pointer tables, bank 2+ (guess)
 extern const s16 gJumpArcTable[][8];              // jump arc: [n][0] / 16 = sprite y offset at frame n (hops / jumps)
 extern const u8 gScriptPlayerForms[];     // map script terrain/palette id -> player_form/saved_player_form/loaded_form
                                           // (map_script_update_set_player_form)
@@ -424,16 +424,16 @@ extern struct PlayerRecord gPlayerRecord; // gMoney is its first field
 extern const Func gDevTestStates[];       // game state 0 (developer test screen) sub-state handlers
 extern const Func gFieldMenuHandlers[];   // game state 1 (field pause menu) sub-state handlers
 extern const void
-    *const gMenuMessages[]; // menu messages: debug menu (0-3), Medals screen hints / help (4-15), pre-battle (20-21)
-extern const void *const gLinkMessages[];             // message table (run_message)
+    *PTR32 const gMenuMessages[]; // menu messages: debug menu (0-3), Medals screen hints / help (4-15), pre-battle (20-21)
+extern const void *PTR32 const gLinkMessages[];             // message table (run_message)
 extern const u8 gMedabotsCursorOrbitCenters[];        // orbit centre x, y per gGameWork.medabotsCursor
 extern const u8 gMedabotsSlotSpritePriorities[];      // per slot sprite priority base
 extern const u8 gMedabotsSlotPositions[];             // x, y per team select slot (9)
 extern const u8 gTeamSelectNextSlot[];                // team select: cursor slot to move to after a pick, per slot
 extern const u8 gMedabotsSlotPedestalTilePositions[]; // tile x, y per team select slot (9)
-extern const u8 *const gMedabotSlotDpadMoves[]; // up, down, left, right: next slot (gGameWork.medabotsCursor) per slot
-extern const void *const gUiTilemaps[];         // tilemaps (field menu rows: open/close animation frames)
-extern const void *gBattleSpriteAnimScripts[];  // battle sprite animation command lists (battle_sprite_anim_init /
+extern const u8 *PTR32 const gMedabotSlotDpadMoves[]; // up, down, left, right: next slot (gGameWork.medabotsCursor) per slot
+extern const void *PTR32 const gUiTilemaps[];         // tilemaps (field menu rows: open/close animation frames)
+extern const void *PTR32 gBattleSpriteAnimScripts[];  // battle sprite animation command lists (battle_sprite_anim_init /
                                                 // process_sprite_anim_commands)
 extern const u8 gFieldMenuMedawatchLabelTiles[];
 extern const u8 gFieldMenuItemLabelTiles[];
@@ -454,13 +454,13 @@ extern const u16
 extern const u8
     gTradeChoiceWindowTilemap[]; // Details / Trade / Cancel window of the Medals and Medaparts link trade choice
 extern const void
-    *const gAttributeHelpMessages[]; // messages (run_message), indexed by Medal record byte 4 (Medals help)
+    *PTR32 const gAttributeHelpMessages[]; // messages (run_message), indexed by Medal record byte 4 (Medals help)
 extern const void
-    *const gSkillTypeHelpMessages[];  // messages (run_message), indexed by Medal record byte 6 (Medals help)
+    *PTR32 const gSkillTypeHelpMessages[];  // messages (run_message), indexed by Medal record byte 6 (Medals help)
 extern const u8 gMedalMedaforceIds[]; // 3 Medaforce ids per Medal graphic index (slots open at level 10/30/60)
 extern const u8 gMedaforceRecords[];  // 6-byte Medaforce records: +1 skill type, +2 MF consumption, +5 icon
-extern const void *const gMedaforceTypeHelpMessages[];  // messages (run_message), Medals help Medaforce page
-extern const void *const gMedaforceSkillHelpMessages[]; // messages (run_message), Medals help page 5
+extern const void *PTR32 const gMedaforceTypeHelpMessages[];  // messages (run_message), Medals help Medaforce page
+extern const void *PTR32 const gMedaforceSkillHelpMessages[]; // messages (run_message), Medals help page 5
 extern u32 gLinkTradeData; // bit per Medal graphic index (medal_trade_check_medal); also (part kind << 16) + part id
                            // (medapart_trade_store_part)
 extern const u8 gMedalSkillBgTiles[];
@@ -490,7 +490,7 @@ extern const Func gMedapartTradeChoiceCloseSteps[]; // sprite 4 sub-state handle
                                                     // (medapart_trade_choice_close_step)
 extern const Func gPrebattleScreenHandlers[];       // game state 6 ("Get ready to Robattle") sub-state handlers
 extern const u8 gPrebattleWipeTiles[];
-extern const void *const gOpponentPreBattleMessages[]; // pre-battle opponent lines, by gBattleWork.encounterMessage
+extern const void *PTR32 const gOpponentPreBattleMessages[]; // pre-battle opponent lines, by gBattleWork.encounterMessage
 extern const u16 gPrebattleWipePalette[];
 extern const u8 gPrebattleBgTiles[];
 extern const u8 gPrebattleObjTiles[]; // guess: OBJ tiles of the opponent screen (0x06012800)
@@ -539,13 +539,13 @@ extern const u8 gMedapartDetailBg2Tilemap[];
 extern const u8 gMedapartDetailBg3Tilemap[];
 extern const u16 gMedapartsListBgPalette[];                // BG palettes 0-6 of the Medaparts list
 extern const u16 gMedapartDetailBgPalette[];               // BG palettes 0-6 of the Medapart detail page
-extern const void *const gMedapartDetailHelpMessages[];    // messages (run_message), Medaparts detail help for head /
+extern const void *PTR32 const gMedapartDetailHelpMessages[];    // messages (run_message), Medaparts detail help for head /
                                                            // arms, indexed by medapart_detail_skill_help_index()
-extern const void *const gMedapartLegDetailHelpMessages[]; // messages (run_message), Medaparts detail help for legs,
+extern const void *PTR32 const gMedapartLegDetailHelpMessages[]; // messages (run_message), Medaparts detail help for legs,
                                                            // indexed by medapart_detail_skill_help_index()
-extern const void *const gAbilityHelpMessages[];   // messages (run_message), ability help (e.g. "(Anti-Air) Damages Air
+extern const void *PTR32 const gAbilityHelpMessages[];   // messages (run_message), ability help (e.g. "(Anti-Air) Damages Air
                                                    // Medabots greatly."), indexed by gGameWork.partAbility
-extern const void *const gMedapartsHelpMessages[]; // messages (run_message), Medaparts help pages
+extern const void *PTR32 const gMedapartsHelpMessages[]; // messages (run_message), Medaparts help pages
 extern const u8 gMedalsListBgTiles[];
 extern const u8 gMedalsTabNumberTiles[];   // Medals list tab numbers 1-5 (runtime: blanking 0x06006000)
 extern const u8 gTradeChoiceWindowTiles[]; // Details / Trade / Cancel window (runtime: tile base 0x380 of the Medaparts
@@ -579,8 +579,8 @@ extern const u8 gMedalRotationBg1Tilemap[];
 extern const u8 gMedalRotationBg2Tilemap[];
 extern const u8 gMedalRotationBg3Tilemap[];
 extern const u16 gMedalRotationBgPalette[];
-extern const void *const gMedaforceDescMessages[];  // messages (run_message), indexed by medal_medaforce_get_selected()
-extern const void *const gRotationActionMessages[]; // messages (run_message), indexed by a Medal record byte at +0x18
+extern const void *PTR32 const gMedaforceDescMessages[];  // messages (run_message), indexed by medal_medaforce_get_selected()
+extern const void *PTR32 const gRotationActionMessages[]; // messages (run_message), indexed by a Medal record byte at +0x18
                                                     // (guess: rotation entries)
 extern const u8 gMedabotsBgTiles[];
 // BG tiles 0x300+: the 2x2 pedestals under each Medabot, picked by leg type (draw_tilemap_with_offset)
@@ -610,10 +610,10 @@ extern const u16 gGradientPaletteOlive[];
 
 extern const u8 gMedalIconTiles[];            // Medal icon tiles, 0x80 bytes per graphic index
 extern const u8 gMedalIconBlankTiles[];       // blank Medal icon tile
-extern const u8 *const gMedalSpriteGfx[][5];  // compressed Medal sprites (load_medal_sprite)
+extern const u8 *PTR32 const gMedalSpriteGfx[][5];  // compressed Medal sprites (load_medal_sprite)
 extern const u32 gAttributeNames[];           // Medal Attribute names, indexed by Medal record attribute (Ability page)
 extern const u32 gSkillTypeNames[];           // skill type names (Shoot, Strike, ...): Medal Aim, Medaforce skill
-extern const u8 *const gHelpCursorLayouts[];  // Medals / Medaparts help cursor layouts: count, then (x, y) tile pairs
+extern const u8 *PTR32 const gHelpCursorLayouts[];  // Medals / Medaparts help cursor layouts: count, then (x, y) tile pairs
                                               // (medals_help_init_cursor)
 extern const u16 gMedalSkillDebugCursorPos[]; // (y, x) pairs per Medal skill row 0-7 (medal_skill_debug_init_cursor)
 extern const Func
@@ -624,12 +624,12 @@ extern const Func gDebugMenuEntryHandlers[];  // game state 63: one handler per 
 extern const Func gDebugProcessHandlers[];    // game state 63 entry 0 sub-state handlers (debug_process_update)
 extern const Func gDebugMedalHandlers[];      // entry 1 (debug_medal_update)
 extern const Func gDebugPartsHandlers[];      // entry 2 (debug_parts_update)
-extern const u8 *const gDebugMenuLabels[];    // game state 63 menu labels, 11 x 8 bytes: Process, Medal, Parts, Tinpet,
+extern const u8 *PTR32 const gDebugMenuLabels[];    // game state 63 menu labels, 11 x 8 bytes: Process, Medal, Parts, Tinpet,
                                               // Item, Face, Mdlpic, Rnd.tk, Battle, Sound, Motion
-extern const u8 *const gDebugProcessLabels[]; // game state 63 "Process" field labels "User", "Func.no", "S.func"
+extern const u8 *PTR32 const gDebugProcessLabels[]; // game state 63 "Process" field labels "User", "Func.no", "S.func"
                                               // (gGameMode / gGameState / gGameSubState; debug_process_input)
-extern const u8 *const gDebugMedalLabels[];   // game state 63 "Medal" field labels (3 x 8 bytes; debug_medal_input)
-extern const u8 *const gDebugPartsLabels[];   // game state 63 "Parts" field labels (3 x 8 bytes; debug_parts_input)
+extern const u8 *PTR32 const gDebugMedalLabels[];   // game state 63 "Medal" field labels (3 x 8 bytes; debug_medal_input)
+extern const u8 *PTR32 const gDebugPartsLabels[];   // game state 63 "Parts" field labels (3 x 8 bytes; debug_parts_input)
 extern const Func gDebugTinpetHandlers[];     // game state 63 entry 3 sub-state handlers (debug_tinpet_update)
 extern const Func gDebugItemHandlers[];       // entry 4 (debug_item_update)
 extern const Func gDebugFaceHandlers[];       // entry 5 (debug_face_update)
@@ -638,35 +638,35 @@ extern const Func gDebugRndTkHandlers[];      // entry 7 (debug_rndtk_update)
 extern const Func gDebugBattleHandlers[];     // entry 8 (debug_battle_update)
 extern const Func gDebugSoundHandlers[];      // entry 9 (debug_sound_update)
 extern const Func gDebugMotionHandlers[];     // entry 10 (debug_motion_update; 4 sub-states)
-extern const u8 *const gDebugTinpetLabels[];  // "Get"
-extern const u8 *const gDebugItemLabels[];    // "Get", "Lost", "All"
-extern const u8 *const gDebugFaceLabels[];    // "No", "Look" (also used by the Mdlpic entry)
-extern const u8 *const gDebugMdlpicLabels[];  // "No", "Lv" (unused: debug_mdlpic_input reads gDebugFaceLabels)
-extern const u8 *const gDebugRndTkLabels[];   // "Switch"
-extern const u8 *const gDebugBattleLabels[];  // "No"
-extern const u8 *const gDebugSoundLabels[];   // "Se", "Bgm"
-extern const u8 *const gDebugMotionLabels[];  // "No"
+extern const u8 *PTR32 const gDebugTinpetLabels[];  // "Get"
+extern const u8 *PTR32 const gDebugItemLabels[];    // "Get", "Lost", "All"
+extern const u8 *PTR32 const gDebugFaceLabels[];    // "No", "Look" (also used by the Mdlpic entry)
+extern const u8 *PTR32 const gDebugMdlpicLabels[];  // "No", "Lv" (unused: debug_mdlpic_input reads gDebugFaceLabels)
+extern const u8 *PTR32 const gDebugRndTkLabels[];   // "Switch"
+extern const u8 *PTR32 const gDebugBattleLabels[];  // "No"
+extern const u8 *PTR32 const gDebugSoundLabels[];   // "Se", "Bgm"
+extern const u8 *PTR32 const gDebugMotionLabels[];  // "No"
 extern const u8
     gMedalSkillShineTiles[];        // tiles, 5 rows of 0x100 bytes, 0x20 per Medals tab (medal_skill_load_shine_frame)
 extern const u32 gMedaforceNames[]; // Medaforce names, indexed by Medaforce id
 extern const u32 gLegTypeNames[];   // Medapart skill names for ids >= 100 (medapart_detail_draw_skill)
 extern u16 gRobattleCounts[2];      // gPlayerRecord.robattleCounts: [0] fought, [1] won (gGameWork.battleResult == 1);
                                     // capped at 9999 (runtime-checked; guess: Robattles fought / won)
-extern const void *const gOpponentAfterBattleMessages[]; // after-battle opponent lines, by gBattleWork.encounterMessage
-extern const void *const gBattleMessages[]; // battle message pointers (after-battle screen uses 107, 109, 118)
-extern const u8 *const gPartKindNames[];    // Medapart kind names, by kind
+extern const void *PTR32 const gOpponentAfterBattleMessages[]; // after-battle opponent lines, by gBattleWork.encounterMessage
+extern const void *PTR32 const gBattleMessages[]; // battle message pointers (after-battle screen uses 107, 109, 118)
+extern const u8 *PTR32 const gPartKindNames[];    // Medapart kind names, by kind
 extern const u8 gNewPartSpriteTiles[];      // LZ tiles (after-battle screen sprite 1)
 extern const u8 gPartIconSpriteTiles[];     // LZ tiles (after-battle screen sprite 2)
 extern const u16 gResultSpritePalettes[];   // OBJ palettes, 0x20 bytes each (also indexed by a table at 0x083AF8E8)
 extern const u16 gPartIconSpritePalette[];  // OBJ palette (sprite 2)
 
-extern const u8 *const gOpponentNames[];    // opponent names, by gBattleWork.encounterMessage
-extern const u8 *const gBattlefieldNames[]; // battlefield names, by gBattleWork.battlefield
+extern const u8 *PTR32 const gOpponentNames[];    // opponent names, by gBattleWork.encounterMessage
+extern const u8 *PTR32 const gBattlefieldNames[]; // battlefield names, by gBattleWork.battlefield
 extern const u8 gAreaBattleSettings[][8];   // per area: [1] = battlefield (load_area_battlefield)
 extern const u8
     gAreaRandomEncounters[][4]; // per area: random encounter ids, picked 40/30/20/10% (setup_random_encounter_enemies)
 extern const u8
-    *const gEncounterSetups[]; // encounter setups (0x28 bytes copied to gBattleWork), by gFieldWork.battle_id
+    *PTR32 const gEncounterSetups[]; // encounter setups (0x28 bytes copied to gBattleWork), by gFieldWork.battle_id
 extern const u8 gOpponentSpritePositions[][2]; // per opponent Medabot: sprite position (init_opponent_medabot_sprites)
 extern const u8
     gOpponentLegIconPositions[][2];       // per opponent Medabot: leg type icon position (draw_opponent_leg_type_icons)
@@ -675,7 +675,7 @@ extern const u8 gRandomBotSlotStarts[16]; // random starting opponent slot 0-2 (
 extern const u8 gBattlefieldParams[][8];  // per battlefield (battlefield_load_params)
 extern const Func gRobattleHandlers[];    // game state 7 (Robattle) sub-state handlers
 extern const void
-    *const gBattlefieldGraphics[];       // 5 compressed graphics pointers per battlefield (gBattleWork.battlefield)
+    *PTR32 const gBattlefieldGraphics[];       // 5 compressed graphics pointers per battlefield (gBattleWork.battlefield)
 extern const u16 gPartsMenuObjPalette[]; // OBJ palette 10 for the Medaparts command (robattle_parts_menu_open)
 extern const u16 gActionFlashPalette[];  // Robattle palette (OBJ palette 6, robattle_parts_menu_open)
 extern const u16 gBattleObjPalette10[];  // OBJ palette 10 (battle_load_graphics_step, robattle)
@@ -702,7 +702,7 @@ extern const u8
 extern const u8 gActionSelectPanelTilemap[];     // action select center panel at (12,15), tiles gActionSelectPanelTiles
 extern const u8 gActionSelectSidePanelTilemap[]; // panel drawn at (20,16) with the action select panel. guess: role not
                                                  // seen at runtime
-extern const u8 *const gCommandRingNames[];      // 12-byte name text, by gBattleWork.ringSlot (command_ring_draw_name)
+extern const u8 *PTR32 const gCommandRingNames[];      // 12-byte name text, by gBattleWork.ringSlot (command_ring_draw_name)
 extern const u8 gCommandRingIconAngles[];        // angles for compute_polar_to_screen_position, by sprite slot -
                                                  // gBattleWork.ringSlot (command_ring_init_icon)
 extern const u8 gCommandRingNextSlotRight[];     // next slot after a right turn of the ring, by gBattleWork.ringSlot
@@ -713,7 +713,7 @@ extern const u8 gBotPointerLineParams[];   // 4-byte records: sprite count, star
 extern const u8 gPartSelectCenterFrames[]; // part select: centre sprite frame by gBattleWork.partCursor
                                            // (part_select_init_center_icon)
 // Part / MF menu messages: Damaged, Unusable, Used Up, Charge MF, MF low, Unmastered
-extern const u8 *const gBattleMenuTexts[];
+extern const u8 *PTR32 const gBattleMenuTexts[];
 // names by part skill id (part data[1]; part_select_draw_skill_name)
 extern const u32 gSkillNames[]; // skill name text pointers, by skill id (SKILL_*)
 extern const u8
@@ -744,9 +744,9 @@ extern const u8
     gSaveMagicErased[17]; // written by save_dispatch(2) instead of gSaveMagic, so validate_save_data rejects the save
 
 extern const void
-    *const gSystemMessages[]; // shared menu messages: test mode, shop, save screen, Medal rename, Medal level-up
+    *PTR32 const gSystemMessages[]; // shared menu messages: test mode, shop, save screen, Medal rename, Medal level-up
 extern const void
-    *const gLinkMenuMessages[]; // link menu / link start / link trade messages (save_screen_ask_overwrite uses 18)
+    *PTR32 const gLinkMenuMessages[]; // link menu / link start / link trade messages (save_screen_ask_overwrite uses 18)
 extern const Func gSaveScreenStates[15]; // save screen states, by gGameSubState (save_screen_update): 6 stops the
                                          // music, 7 writes the save, 8 / 12 show the result
 
@@ -762,7 +762,7 @@ extern const u8 gTownMapBgPalettes[];    // 14 BG palettes
 extern const u8 gTownMapObjPalettes[];   // 3 OBJ palettes
 extern const u8 gAreaTownMapPlace[];     // town map place by area id (gFieldWork.area_id, town_map_load_graphics)
 extern const u32 gTownMapAnimTiles[];    // animated BG tile frames, 480 bytes each (town_map_animate_tiles)
-extern const u8 *gDefaultPlayerName;     // -> "Ikki" (stored in the tail of gNameEntryStates), name entry mode 0
+extern const u8 *PTR32 gDefaultPlayerName;     // -> "Ikki" (stored in the tail of gNameEntryStates), name entry mode 0
 extern const u16 gNameEntryObjPalette[]; // name entry OBJ palette (name_entry_load_name)
 extern const u16 gNameEntryBgPalettes[]; // name entry BG palettes (name_entry_load_name)
 extern const u8
@@ -812,8 +812,8 @@ extern const u8 gRandomBotOrder[];    // 32 random record orders (find_next_acti
 extern const u8
     gLinkBotRecordSwap[]; // record remap when gLinkPlayerId is set in a link Robattle (find_next_active_bot)
 extern const u8 gTargetSwapSideTable[];              // record + 1 -> same slot on the other side (bot_target_swap_side)
-extern const struct GfxListEntry *const gGfxLists[]; // graphics lists (decompress_indexed_graphics_to_ewram)
-extern const void *const gGfxListData[];             // pairs: compressed tiles [i * 2], palette [i * 2 + 1]
+extern const struct GfxListEntry *PTR32 const gGfxLists[]; // graphics lists (decompress_indexed_graphics_to_ewram)
+extern const void *PTR32 const gGfxListData[];             // pairs: compressed tiles [i * 2], palette [i * 2 + 1]
 extern const Func gBattleMessageSteps[];   // message steps by gBattleWork.messageStep[0] (battle_message_show)
 extern const Func gMissPopupSteps[];       // steps by gBattleWork.substep[0] (miss_popup_run)
 extern const Func gTargetPanelSteps[];     // steps by gBattleWork.substep[0] (target_panels_show)
@@ -1054,9 +1054,9 @@ extern const u8 gBuffSpriteParams[][4];
 // status / action sprite params, 4 bytes each, by status kind (battle_setup_part_sprite reads them)
 extern const u8 gStatusSpriteParams[][4];
 extern const u16 gStaggeredSpriteOffsets[]; // (x, y) per sprite of the staggered burst (staggered_sprites_spawn)
-extern const u8 *const
+extern const u8 *PTR32 const
     gPortraitTiles[][9]; // message window portraits: LZ tiles by character and expression (message_portrait_anim_step)
-extern const u16 *const gPortraitPalettes[]; // one palette per portrait character (decompress_indexed_asset)
+extern const u16 *PTR32 const gPortraitPalettes[]; // one palette per portrait character (decompress_indexed_asset)
 extern const u16 gTextWindowObjPalette[];    // text window OBJ palette (text_window_init)
 extern const u8 gMessageWindowTilemap[];     // LZ text window graphics (text/message)
 extern const u8 gMessageWindowIconTiles[];   // guess: 2-tile LZ icon at BG tile 0xBC, loaded with the text window
@@ -1077,7 +1077,7 @@ extern const u8
     gBattleBg3ParallaxShift[]; // BG3 parallax shift by battlefield gBattleWork.battlefield (battle_seq_spr_actor_dash)
 extern const Func
     gBattleSeqSpriteHandlers[]; // sprite handlers by work[SEQ_SPR_STATE], slots 1-0x27 (battle_sequence_update_sprites)
-extern const u8 *const gBattleSeqEwramGfx[]; // pairs: compressed OBJ tiles (lz_decompress to 0x02000000), OBJ palette
+extern const u8 *PTR32 const gBattleSeqEwramGfx[]; // pairs: compressed OBJ tiles (lz_decompress to 0x02000000), OBJ palette
                                              // 14 (battle_seq_cmd_load_effect_gfx_ewram)
 extern const struct Unk_083AF94C gBattleSeqEffectSetPos[]; // 4 sprite positions (battle_seq_cmd_spawn_effect_set)
 extern const Func
@@ -1102,7 +1102,7 @@ extern const u8 gHealChangeHeadPartIds[];
 extern const u8 gHealChangeRightArmPartIds[];
 extern const u8 gHealChangeLeftArmPartIds[];
 extern const void
-    *gStaggeredSpriteAnimScripts[];      // [0]: animation script every staggered sprite runs (staggered_sprites_update)
+    *PTR32 gStaggeredSpriteAnimScripts[];      // [0]: animation script every staggered sprite runs (staggered_sprites_update)
 extern const u16 gHitSparkOffsets[];     // x, y offset pairs per sprite of a 4-sprite group (hit_sparks_spawn)
 extern const u16 gPartFlyStepsLegs[];    // (dx, dy) s16 pairs by sprite work[FX_SPR_STEP], added to the sprite position
                                          // (effect_sprite_fly_to_part)
@@ -1129,14 +1129,14 @@ extern const Func gParticleSparkHandlers[]; // spark states by sprite work[PARTI
 extern const Func
     gParticleOrbitHandlers[]; // orbit / trail states by sprite work[PARTICLE_STATE] (particle_run_orbit_handlers)
 extern const s16
-    *const gBattleSeqScripts[]; // battle sequence scripts, by gBattleWork.animSkill (battle_seq_load_operands)
+    *PTR32 const gBattleSeqScripts[]; // battle sequence scripts, by gBattleWork.animSkill (battle_seq_load_operands)
 extern const u8 gBattleSeqOperandCounts[];       // operand count per battle sequence command (battle_seq_advance)
-extern const u16 *const gBattleSeqTileAnims[];   // x, y passed to tile_anim_init, by sprite 4 work[SEQ_BG_TILE_ANIM]
+extern const u16 *PTR32 const gBattleSeqTileAnims[];   // x, y passed to tile_anim_init, by sprite 4 work[SEQ_BG_TILE_ANIM]
                                                  // (battle_seq_cmd_bg_effect)
-extern const u8 *const gBattleSeqLegSoundSets[]; // by sequence operand: 4 animation sets, by legs data[1] - 0x64 (3
+extern const u8 *PTR32 const gBattleSeqLegSoundSets[]; // by sequence operand: 4 animation sets, by legs data[1] - 0x64 (3
                                                  // when gBattleWork.partIds[3] > 0x77; battle_seq_cmd_leg_sound)
 extern const u8
-    *const gBattleSeqEffectGfx[];       // pairs: compressed OBJ tiles, OBJ palette 14 (battle_seq_cmd_load_effect_gfx)
+    *PTR32 const gBattleSeqEffectGfx[];       // pairs: compressed OBJ tiles, OBJ palette 14 (battle_seq_cmd_load_effect_gfx)
 extern const Func gBattleSeqCommands[]; // battle sequence commands, by battle_seq_peek() (battle_sequence_run_command)
 extern const Func gParticleShotHandlers[]; // shot states by sprite work[PARTICLE_STATE] (particle_run_shot_handlers)
 extern u16 gPartSpriteOffsets[]; // x, y offset pairs by part (effect_sprite_spawn_at_part); not const: hit_sparks_spawn
@@ -1149,7 +1149,7 @@ extern const u8
     gActionScriptOperandCounts[];    // Robattle action script: operand count per command byte (battle_script_advance)
 extern const u8 gSpriteHopOffsets[]; // 32 y offsets added to a sprite's y by sprite_hop_step
 extern const u8
-    *const gActionScripts[]; // Robattle action scripts by skill id gBattleWork.actorSkill (battle_script_read_byte)
+    *PTR32 const gActionScripts[]; // Robattle action scripts by skill id gBattleWork.actorSkill (battle_script_read_byte)
 extern const Func
     gActionScriptCommands[]; // Robattle action script commands by script byte < 0x80 (battle_run_action_script; script
                              // from gActionScripts[gBattleWork.actorSkill] at offset scriptOffset,
@@ -1270,7 +1270,7 @@ extern const u8 gBattlefieldEffectParams[][8]; // per battlefield, copied to gBa
 extern const Func gChoiceMenuStates[];         // choice menu states by gGameWork.choiceState (poll_choice_menu)
 extern const Func gMessageCloseSteps[];        // by gGameWork.endModeStep (game_state_execute_handler_a)
 extern const Func gMessageCloseQuickSteps[];   // by gGameWork.endModeStep (game_state_execute_handler_b)
-extern const u8 *const gBattlefieldTilesets[]; // 4 compressed pointers per battlefield: tiles, BG palette, BG2 / BG3
+extern const u8 *PTR32 const gBattlefieldTilesets[]; // 4 compressed pointers per battlefield: tiles, BG palette, BG2 / BG3
                                                // tilemaps (decompress_tileset_to_vram)
 extern const u8 gChoiceMenuFrameTiles[];       // compressed tiles (decompress_bg_tilemap_to_vram)
 extern const u8 gChoiceMenuLabelTiles[];       // guess: yes/no labels of the choice menu, compressed tiles
@@ -1280,7 +1280,7 @@ extern const u8
     gBattlefieldAnimTileCounts[];         // per battlefield: animation tile count / 8 (advance_battle_animation_frame)
 extern const u8 gBattlefieldAnimFrames[]; // [battlefield][0x80]: animation tile block per frame, 0xFF = loop
 extern const u8
-    *const gMedabotPartSpriteTiles[]; // 6 compressed sprite tile pointers per Medabot (load_medabot_part_tiles)
+    *PTR32 const gMedabotPartSpriteTiles[]; // 6 compressed sprite tile pointers per Medabot (load_medabot_part_tiles)
 extern const s16 gCosTableQ8[];       // cosine x256 per angle 0-0xFF (calc_polar_to_screen_coords x;
                                       // gJumpArcTable is the y factor)
 extern const u8 gAreaSongs[];         // per area id (gFieldWork.area_id), used unless song == 0xFF (area_song_id)
@@ -1290,12 +1290,12 @@ extern struct PartSpriteLayer gHeadPartLayer;
 extern struct PartSpriteLayer gLegPartLayer;
 extern const u8 gSpriteSheetBlendKinds[]; // per sprite sheet id (gSpriteEntries[].work16[FIELD_SPR_SHEET]): 2 -> order
                                           // = 0xFF, 1 -> 0, else 0x40 (sprite_set_blend_from_kind)
-extern const u8 *const gSpriteSheetVariantTables[]; // sheet ids by id - 0xD0, indexed by gFieldWork.sheet_variants[id -
+extern const u8 *PTR32 const gSpriteSheetVariantTables[]; // sheet ids by id - 0xD0, indexed by gFieldWork.sheet_variants[id -
                                                     // 0xD0] (resolve_sprite_sheet_id)
-extern u8 *gAreaAnimTileSrc;                        // animated tile source for the area (animate_area_bg_tiles)
-extern const u8 *const gAreaTileAnims[];   // per area id: tile animation [0] tiles per frame, [2] enabled, [3..] frame
+extern u8 *PTR32 gAreaAnimTileSrc;                        // animated tile source for the area (animate_area_bg_tiles)
+extern const u8 *PTR32 const gAreaTileAnims[];   // per area id: tile animation [0] tiles per frame, [2] enabled, [3..] frame
                                            // list ending 0xFF (animate_area_bg_tiles)
-extern const u16 *const gAreaBgPalettes[]; // per area id: 0xD0-color palette for 0x0202FA00, NULL = default set from
+extern const u16 *PTR32 const gAreaBgPalettes[]; // per area id: 0xD0-color palette for 0x0202FA00, NULL = default set from
                                            // gFallbackAreaPalette0 (area_load_bg_palettes)
 extern const u16 gFallbackAreaPalette0[];  // fallback BG palette (area_load_bg_palettes)
 extern const u16 gFallbackAreaPalette1[];  // fallback BG palette (area_load_bg_palettes)
@@ -1304,22 +1304,22 @@ extern const u16 gFallbackAreaPalette3[];  // fallback BG palette (area_load_bg_
 extern const u16 gFallbackAreaPalette4[];  // fallback BG palette (area_load_bg_palettes)
 extern const u16 gFallbackAreaPalette5[];  // fallback BG palette (area_load_bg_palettes)
 extern const Func gFieldModeStates[];      // by gGameState (field_mode_dispatch)
-extern const u8 *const
+extern const u8 *PTR32 const
     gAreaSpriteSheetIds[]; // per area id: tile ids, resolved through resolve_sprite_sheet_id (area_sprite_sheet_id)
-extern const u8 *const
+extern const u8 *PTR32 const
     gFieldSpriteTiles[]; // per sprite sheet id: LZ77 OBJ tiles, NULL entries fall back to 1 (area_load_sprite_sheets)
 extern const u16 gFieldSharedSpritePalette[]; // palette copied to 0x0202F9C0 (area_load_sprite_palettes)
 extern u32 gFieldUnusedWord;                  // cleared by field_clear_ram, never used otherwise
 extern struct AffineParam gAffineParams[32];
-extern struct FieldEffectEntity *gFieldEffectEntities;
-extern const s32 *const *const
+extern struct FieldEffectEntity *PTR32 gFieldEffectEntities;
+extern const s32 *PTR32 const *PTR32 const
     gFieldEffectModels[]; // per model set, per entity: s32 count, x[4], y[4], z[4] (field_effect_project_objects)
 extern const float gCosTableF32[256]; // cos(i * 2pi / 256) as floats (set_state_float_field; [0] = 1.0)
 extern const float gSinTableF32[256]; // sin(i * 2pi / 256) as floats ([64] = 1.0)
 extern const Func gItemMenuStates[];  // field menu Item screen states, by gGameSubState (item_menu_update)
 extern const Func gNameEntryStates[]; // 7 name entry sub-states, by gGameSubState (name_entry_screen_update)
 extern const u8
-    *const gItemDescriptions[]; // item description messages by item id (runtime: item 1 Skirt -> "Transform Goods No.1
+    *PTR32 const gItemDescriptions[]; // item description messages by item id (runtime: item 1 Skirt -> "Transform Goods No.1
                                 // / A frilly mini-skirt."); 0x3F with an empty list (item_menu_show_description)
 extern const u8
     gNewGamePromptMessage[]; // "start a new game? saved data will be erased" text (new_game_prompt_show_message)
@@ -1347,7 +1347,7 @@ extern const Func gGameOverStates[];           // sub-state handlers (game_over_
 extern const Func gSaveLostStates[];           // sub-state handlers (save_lost_dispatch)
 extern const Func gTestModeStates[];           // sub-state handlers (test_mode_dispatch)
 extern const Func gShopListHandlers[];         // sub-state handlers (shop_list_dispatch)
-extern const void *const gTownMapPlaceNames[]; // messages by gMenuWork->town_map_place (town_map_show_place_name)
+extern const void *PTR32 const gTownMapPlaceNames[]; // messages by gMenuWork->town_map_place (town_map_show_place_name)
 extern const u8 gShopSellPartTypeText[];       // message text (shop_menu_part_type_prompt, gMenuWork->cursor set)
 extern const u8 gShopBuyPartTypeText[];        // message text (shop_menu_part_type_prompt, gMenuWork->cursor clear)
 extern const u8 gTownMapPlacePositions[][2];   // x, y in tiles by gMenuWork->town_map_place (town_map_update_cursor)
@@ -1371,7 +1371,7 @@ struct FuncTable7 {
 extern const struct FuncTable7 gShopSubStates;    // sub-state handlers by gGameSubState (shop_return_dispatch)
 extern const struct FuncTable7 gTextScrollStates; // sub-state handlers by gGameSubState (text_scroll_update)
 struct TextBufTable4 {
-    u8 *p[4];
+    u8 *PTR32 p[4];
 };
 extern const struct ObjAffineDstData
     gAffineIdentityRotated;                           // identity affine matrix (render_sprite_if_visible_rotated)
@@ -1411,7 +1411,7 @@ extern const struct TextBufTable4
     gTextBufferPtrs;                   // the 4 text buffers 0x030004DE + 0x14 * n (copy_string_to_text_buffer)
 extern const u8 gTextScrollHeadingX[]; // first tilemap column by gMenuWork->cursor (text_scroll_shift_row)
 struct U16PtrArray8 {
-    const u16 *v[8];
+    const u16 *PTR32 v[8];
 };
 extern const u8 gRaceTileBlockWidths[8];              // guess: tile block widths by type (race_draw_tile_block)
 extern const u8 gRaceTileBlockHeights[8];             // guess: tile block heights by type (race_draw_tile_block)
@@ -1425,7 +1425,7 @@ extern const u32 gTextScrollBgTiles[];                // race scene BG tiles (dm
 extern const u8 gTextScrollBgPalettes[];              // race scene BG palettes (0x60 bytes to 0x0202FA00)
 extern const u8 gBlackObjPalettes[];                  // OBJ palette (0x20 bytes to 0x05000200)
 struct PtrTable3 {
-    const u8 *const *p[3];
+    const u8 *PTR32 const *PTR32 p[3];
 };
 extern const struct PtrTable3 gTextScrollPages; // scene texts by gMenuWork->cursor (text_scroll_page_start)
 extern const u16 gPartTradeObjPalette[16]; // OBJ palette for the link Medapart trade scene (medapart_trade_fade_in)
@@ -1527,7 +1527,7 @@ extern const u16 gIntroVersusArtPalette[];     // BG palette, 256 colours (intro
 extern const u8 gIntroCloseupArtTilesLz[];     // LZ77 BG tiles (intro_load_closeup_art)
 extern const u8 gIntroCloseupArtTilemapLz[];   // LZ77 30x20 tilemap (intro_load_closeup_art)
 extern const u16 gIntroCloseupArtPalette[];    // BG palette, 256 colours (intro_load_closeup_art)
-extern s32 (*const gIntroSpriteActions[])(u8); // sprite actions, by gSpriteEntries[].work[INTRO_SPR_ACTION] - 1: 0 =
+extern s32 (*PTR32 const gIntroSpriteActions[])(u8); // sprite actions, by gSpriteEntries[].work[INTRO_SPR_ACTION] - 1: 0 =
                                                // done, 0xFF = clear (intro_update_sprite_actions)
 extern const u8 gIntroSpriteActionPeriods[];   // sprite actions: frame period, by work[INTRO_SPR_ACTION] - 1
 extern const s8
@@ -1537,29 +1537,29 @@ extern u8 gWeeklyAnimTiles2[]; // animated BG tiles: 6 frames of 0x280 bytes, 0x
 extern u8 gWeeklyCycleAnimMask;
 extern const Func
     gMedabotsWeeklySubStates[]; // sub-states by gGameSubState (medabots_weekly_update); [0] = medabots_weekly_init
-extern s32 (*const gWeeklySpriteEffects[])(u8);
+extern s32 (*PTR32 const gWeeklySpriteEffects[])(u8);
 extern const s8 gWeeklyCurtainOpenTimes[8];
-extern const void *const gWeeklyMessages[];
+extern const void *PTR32 const gWeeklyMessages[];
 extern const u8 gMessageWaitKeyKeep[]; // empty message: 0xFF end mode 2 (wait for A / B, keep the window)
 extern const u8 gIntroPointerLines[];  // 12 bytes per scan part, from +0x30: 3 lines (lineIdx) of x, y, end x, end row
-extern const u8 *const
+extern const u8 *PTR32 const
     gIntroScanStrings[]; // intro scan screen strings; [part + 4] are the part names typed by intro_type_part_name
 extern const s8 gWeeklyCurtainCloseTimes[12]; // 12 frame counts (timer values) at which weekly_fx_right_curtain_close /
                                               // weekly_fx_left_curtain_close step
 extern const u8 gCycleAnimFrameOffsets[];     // sprite_cycle_anim_update table
 extern u16
-    *gWeeklyFlashPalette; // palette the fade in weekly_lecture_flash reads from (set to gPaletteBackupBg = 0x0202FA00)
+    *PTR32 gWeeklyFlashPalette; // palette the fade in weekly_lecture_flash reads from (set to gPaletteBackupBg = 0x0202FA00)
 extern const u8 gWeeklyLectureSfxScript[13]; // weekly_lecture_run_pose script: pairs (0, n) = wait n frames, (1, id) =
                                              // play_sound_effect(id)
-extern u32 (*const gWeeklyLectureSteps[])(
+extern u32 (*PTR32 const gWeeklyLectureSteps[])(
     void); // Medabots Lecture steps by gSceneWork.progress.lecture.state (weekly_lecture_run_step); 1 = done
-extern const struct SpriteAnimCmd *const gSpriteAnimScripts[];
+extern const struct SpriteAnimCmd *PTR32 const gSpriteAnimScripts[];
 extern const struct SpriteAnimGfx gSpriteAnimGfx[];
 extern const u8 gMapScripts[]; // banked map script data, the base of gMapScriptData (read_map_script_byte)
 extern const Func gFieldSubStates[];
-extern const void *const gRoomExitMessages[];
-extern const void *const gAreaBgTiles[];     // per area id: LZ77 BG tiles for 0x06009000 (load_room_graphics)
-extern const void *const gAreaAnimBgTiles[]; // per area id: LZ77 animated tile frames for gAreaAnimTileSrc
+extern const void *PTR32 const gRoomExitMessages[];
+extern const void *PTR32 const gAreaBgTiles[];     // per area id: LZ77 BG tiles for 0x06009000 (load_room_graphics)
+extern const void *PTR32 const gAreaAnimBgTiles[]; // per area id: LZ77 animated tile frames for gAreaAnimTileSrc
 extern const u8 gFallbackAreaTiles0[];       // BG tiles for areas with no graphics (follow gFallbackAreaPalette0..5)
 extern const u8 gFallbackAreaTiles1[];
 extern const u8 gFallbackAreaTiles2[];
@@ -1584,9 +1584,9 @@ extern const u8 gPeriscopeIconTiles[];
 extern const u8 gPeriscopeIconDimTiles[];
 extern const u16 gVehicleIconPalette[];
 extern const u16 gVehicleIconDimPalette[];
-extern u16 *gFieldDebugEventValues[];
-extern u16 *gFieldDebugMessageValues[];
-extern u8 **gFieldDebugPageValues[];
+extern u16 *PTR32 gFieldDebugEventValues[];
+extern u16 *PTR32 gFieldDebugMessageValues[];
+extern u8 *PTR32 *PTR32 gFieldDebugPageValues[];
 extern const u8 gSpriteSheetPreviewKinds[]; // per sprite sheet id; 3: the field debug preview adds the player
                                             // sprite (slot 57) beside it. guess: rideable / carried sheets
 // Field debug screen labels: NUL-terminated ASCII, drawn glyph by glyph from gFieldDebugFont
@@ -1652,7 +1652,7 @@ extern const u8 gFieldDebugLabelKa[];
 extern const u8 gFieldDebugLabelBgm[];
 extern const u8 gFieldDebugLabelSe[];
 extern const u8 gFieldDebugLabelPnt[];
-extern u8 *gFieldDebugSoundValues[];
+extern u8 *PTR32 gFieldDebugSoundValues[];
 extern const Func gVehicleMenuStates[];
 extern const u8 gFieldDebugFont[];
 extern const u8 gFieldDebugHexDigits[];
@@ -1682,18 +1682,18 @@ extern const u32 gPartTradeBgTiles[];
 extern const u8 gPartTradeBgPalette[];
 extern const u8 gGradientPaletteCyan[];
 
-extern s32 *gFieldEffectScripts[]; // field effect scripts, picked by gFieldEffect.flags & 0x3F (field_effect_run)
-extern const void *gFieldEffectObjTiles[];    // battle sequence sprite graphics (opcode 27)
-extern const void *gFieldEffectObjPalettes[]; // battle sequence sprite palettes (opcode 27)
+extern s32 *PTR32 gFieldEffectScripts[]; // field effect scripts, picked by gFieldEffect.flags & 0x3F (field_effect_run)
+extern const void *PTR32 gFieldEffectObjTiles[];    // battle sequence sprite graphics (opcode 27)
+extern const void *PTR32 gFieldEffectObjPalettes[]; // battle sequence sprite palettes (opcode 27)
 extern const u8 gTownMapWarpAreas[];          // area id by town map place (field effect 0x12 = town map travel)
 extern const u8 gTownMapWarpPositions[];      // 4 per town map place: [2], [3] = arrival x, y in tiles
 extern const u8 gTeleportWarpArea;            // field effect 0xE (teleport): destination area
 extern const u8 gTeleportWarpPosition[];      // [2] / [3]: its tile x / y
 extern u32 gPoseAnimIds[][7];      // [pose][gLegPartPoseSets[legs]]: keyframe animation id (medabot_pose_anim_step)
 extern u8 gLegPartPoseSets[];      // per legs part id: pose set column of gPoseAnimIds
-extern u8 *gPoseKeyframeEnds[];    // per animation: end frame of each keyframe, 0-terminated
-extern s16 *gPoseKeyframeAngles[]; // per animation: 0x40 joint angles per keyframe (wrap at 0x10000)
-extern s8 *gPoseKeyframeOffsets[]; // per animation: 0x40 (x, y) joint offsets per keyframe
+extern u8 *PTR32 gPoseKeyframeEnds[];    // per animation: end frame of each keyframe, 0-terminated
+extern s16 *PTR32 gPoseKeyframeAngles[]; // per animation: 0x40 joint angles per keyframe (wrap at 0x10000)
+extern s8 *PTR32 gPoseKeyframeOffsets[]; // per animation: 0x40 (x, y) joint offsets per keyframe
 extern const u8 gNameEntryBg1Tilemap[]; // name entry screen tilemaps (name_entry_init_graphics)
 extern const u8 gNameEntryBg2Tilemap[];
 extern const u8 gNameEntryBg3Tilemap[];
@@ -1708,11 +1708,11 @@ extern s32 gSpritePerspCenterY;
 extern struct Vec16 gSpriteCameraPos;    // sprite camera position
 extern struct Vec16 gSpriteScreenOffset; // added to every sprite's screen position (guess: screen shake)
 // frame set tables by SpriteEntry.frame_table & 0xF: 0 default, 2 menu sprites, 1 / 3 not seen set in C
-extern struct SpriteFrame *const *const gSpriteFrameSets[];
-extern struct SpriteFrame *const *const gSpriteFrameSets1[];
-extern struct SpriteFrame *const *const gMenuSpriteFrameSets[];
-extern struct SpriteFrame *const *const gSpriteFrameSets3[];
-extern const struct MapNpcRecord *const gAreaNpcRecords[];
+extern struct SpriteFrame *PTR32 const *PTR32 const gSpriteFrameSets[];
+extern struct SpriteFrame *PTR32 const *PTR32 const gSpriteFrameSets1[];
+extern struct SpriteFrame *PTR32 const *PTR32 const gMenuSpriteFrameSets[];
+extern struct SpriteFrame *PTR32 const *PTR32 const gSpriteFrameSets3[];
+extern const struct MapNpcRecord *PTR32 const gAreaNpcRecords[];
 extern u8 gListWorkBuffer[];  // shared work buffer; the shop list keeps the cart there (quantity per sell-list entry)
 #if NUM_MEDABOTS > 252
 extern const u16 gShopStockWide[]; // estoque com ids de 16 bits (expansao), fim 0xFFFF

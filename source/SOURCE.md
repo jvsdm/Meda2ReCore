@@ -27,20 +27,28 @@ copy:
 
 You can build the exe yourself from this source and play it with your own ROM, as you would the release.
 
-### 1. What you need (Windows)
+The game is a 64-bit program (since 1.1-beta-4; before, 32-bit). Its data keeps the GBA's 4-byte pointers, which only
+Clang can do (`include/ptr32.h` and `tools/native/ptr32_ir.py` say how), so GCC does not build it.
 
-- [w64devkit](https://github.com/skeeto/w64devkit/releases) **x86** (the 32-bit one, 2.x): the GCC that builds the exe
+### 1. What you need
+
+On Windows:
+
+- [llvm-mingw](https://github.com/mstorsjo/llvm-mingw/releases) **msvcrt-x86_64**: the Clang that builds the exe
 - [SDL2](https://github.com/libsdl-org/SDL/releases) **2.32** development package for MinGW (`SDL2-devel-2.32.x-mingw.zip`)
 - Python 3
 - the **source build kit** of this source: `meda2recore-source-kit-<version>.zip`, attached to the release of
-  that version on the [releases](https://github.com/jvsdm/Meda2ReCore/releases) page (this source: 1.1-beta-3)
+  that version on the [releases](https://github.com/jvsdm/Meda2ReCore/releases) page (this source: 1.1-beta-4)
 
 Tell the build where the tools are, if they are not in `D:/build-tools`:
 
 ```
-set MEDABOTS_NATIVE_CC=C:\path\to\w64devkit-x86\bin
-set MEDABOTS_SDL2=C:\path\to\SDL2-2.32.x\i686-w64-mingw32
+set MEDABOTS_NATIVE_CC=C:\path\to\llvm-mingw\bin
+set MEDABOTS_SDL2=C:\path\to\SDL2-2.32.x\x86_64-w64-mingw32
 ```
+
+On Linux (64-bit PC): Clang, lld, binutils, Python 3, the SDL2 development files (`clang lld binutils python3
+libsdl2-dev` on Debian and Ubuntu) and the same kit.
 
 ### 2. Build
 
@@ -50,12 +58,15 @@ Unzip the kit anywhere, then from this folder:
 py -3 tools/native/build.py --kit C:\path\to\meda2recore-kit
 ```
 
-It compiles every file of `src/` and `platform/pc/` and writes `build_native/medabots.exe`, with `SDL2.dll`,
+On Linux, `python3 tools/native/build.py --kit /path/to/meda2recore-kit`. The release's Linux file is made with
+`tools/native/linux/setup.sh` and `build.sh`, on Debian 13 against Debian 11's libraries, so it runs on older systems.
+
+It compiles every file of `src/` and `platform/pc/` and writes `build_native/medabots.exe` (on Linux, `build_native/medabots`), with `SDL2.dll`,
 `funcs.txt`, `patches/` and `packs/` next to it. It takes a few minutes.
 
 ### 3. Play
 
-Run `build_native/medabots.exe`. On the first run it asks for your ROM (Medabots - Rokusho or Metabee, USA or
+Run `build_native/medabots.exe` (on Linux, `build_native/medabots`). On the first run it asks for your ROM (Medabots - Rokusho or Metabee, USA or
 Europe), checks it and prepares the game from it, as the release does. Saves stay next to the exe.
 
 ### What the kit is

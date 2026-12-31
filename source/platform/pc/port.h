@@ -1,5 +1,5 @@
 // PC build: the platform layer that stands in for the GBA hardware.
-// The game's C runs as a 32-bit program. EWRAM, IWRAM, I/O, palette, VRAM, OAM and the ROM are mapped at the
+// The game's C runs as a 64-bit program whose stored pointers are still 4 bytes (include/ptr32.h). EWRAM, IWRAM, I/O, palette, VRAM, OAM and the ROM are mapped at the
 // GBA's own addresses (port_mem.c), so the fixed addresses in symbols.ld and the pointers inside the ROM data work
 // unchanged. The ROM is the GBA build of this same tree (tools/native/build_rom.py).
 #ifndef GUARD_PORT_H
@@ -7,6 +7,8 @@
 
 #include <stddef.h>
 #include <stdint.h>
+
+#include "ptr32.h"
 
 #define GBA_W 240
 #define GBA_H 160
@@ -83,9 +85,8 @@ extern int gPortAffineReload;
 
 // port_watchdog.c
 void port_watchdog_start(const char *symPath);
-const char *port_native_name(uint32_t addr, uint32_t *offset);
-
-uint32_t port_native_off(uint32_t addr);
+const char *port_native_name(uintptr_t addr, uint32_t *offset);
+uint32_t port_native_off(uintptr_t addr);
 extern int gPortFrame;
 extern int gPortTrace;
 extern int gPortAutoBattle;

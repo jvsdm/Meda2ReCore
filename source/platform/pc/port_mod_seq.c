@@ -1,15 +1,16 @@
 // Move scripts and poses in mods (port_mod_seq.h).
+#include "ptr32.h"
 #include <ctype.h>
-#include <dirent.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "port_os.h"
 #include "port_mod_seq.h"
 #include "third_party/cJSON.h"
 
-extern const int16_t *const gBattleSeqScripts[]; // the game's, by move id
+extern const int16_t *PTR32 const gBattleSeqScripts[]; // the game's, by move id
 extern const uint8_t gBattleSeqOperandCounts[];  // operands per command (0x00-0x3A); labels 0x80-0xFF: what a jump skips
 
 // The commands' names (battle_seq_cmd_* without the prefix), by opcode: tools/anim_seq.py OPS.
@@ -53,9 +54,9 @@ struct ModPose {
 };
 static struct ModPose sPose[PORT_POSE_LINES - PORT_GAME_POSES];
 static int sPoseCount;
-extern uint8_t *gPoseKeyframeEnds[];
-extern int16_t *gPoseKeyframeAngles[];
-extern int8_t *gPoseKeyframeOffsets[];
+extern uint8_t *PTR32 gPoseKeyframeEnds[];
+extern int16_t *PTR32 gPoseKeyframeAngles[];
+extern int8_t *PTR32 gPoseKeyframeOffsets[];
 #define GAME_POSE_SCRIPTS 59
 extern int gPortFrame;
 
@@ -347,13 +348,13 @@ typedef int (*AddFile)(const char *mod_id, const char *file, const char *name, c
 // Each <name>.json of mod_dir/sub (if any) to add
 static int read_dir(const char *mod_dir, const char *mod_id, const char *sub, AddFile add, char *err, int errlen) {
     char path[1100];
-    DIR *d;
-    struct dirent *de;
+    PortDir *d;
+    struct PortDirent *de;
     int r = 0;
     snprintf(path, sizeof(path), "%s/%s", mod_dir, sub);
-    if (!(d = opendir(path)))
+    if (!(d = port_opendir(path)))
         return 0;
-    while (!r && (de = readdir(d))) {
+    while (!r && (de = port_readdir(d))) {
         char file[300], name[32], *text;
         size_t n = strlen(de->d_name), k;
         long size;
@@ -396,7 +397,7 @@ static int read_dir(const char *mod_dir, const char *mod_id, const char *sub, Ad
         r = j ? add(mod_id, file, name, j, err, errlen) : fail(err, errlen, "%s: invalid JSON", file);
         cJSON_Delete(j);
     }
-    closedir(d);
+    port_closedir(d);
     return r;
 }
 

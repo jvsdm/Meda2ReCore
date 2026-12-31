@@ -7,7 +7,7 @@
 // the load)
 void draw_medapart_sprite(struct OamData *oam, struct SpriteTree *obj, u32 id, u32 kind, u32 x, u32 y, u32 tile,
                           u32 pal, u32 mode);
-void init_sprite_tree(struct SpriteTree *obj, u8 *buf, struct SpriteNodeDesc **nodes, struct SpriteNodeOam *oams);
+void init_sprite_tree(struct SpriteTree *obj, u8 *buf, struct SpriteNodeDesc *PTR32 *nodes, struct SpriteNodeOam *oams);
 u8 build_medabot_sprite(struct SpriteWork *work, u16 *affine, u32 side, struct OamData *oam, u16 tile, u8 *parts,
                         u8 pal, u8 x, u8 y, u32 alt);
 void setup_medabot_part_sprites(void *oam, struct SpriteTree *obj, u32 head, u32 right_arm, u32 left_arm, u32 legs,
@@ -25,7 +25,7 @@ u32 init_sprite_object_entry(struct SpriteOamList *obj, struct OamData *oams, vo
 u16 render_sprite_if_visible_rotated(struct SpriteOamList *list, void *dst, u16 slot, s16 y, s16 x, u16 depth, u8 pal,
                                      u16 angle, u16 *affine, u32 k); // + rotation affine matrix k
 u16 init_oam_sprite_entry(struct OamFull *oam, struct SpriteNodeDesc *desc, u8 pal, u16 tile);
-u32 load_sprite_tree_recursive(struct SpriteNodeDesc **nodes, struct SpriteTileRef *list, u8 node, u8 pal,
+u32 load_sprite_tree_recursive(struct SpriteNodeDesc *PTR32 *nodes, struct SpriteTileRef *list, u8 node, u8 pal,
                                struct SpriteNodeOam *oams, u16 *tile, u32 alt); // returns the bytes of tiles loaded
 void render_sprite_node_recursive(struct SpriteTree *obj, struct SpriteTileRef *list, u8 node, s32 y, s32 x, s16 depth,
                                   s16 angle, u8 flip);

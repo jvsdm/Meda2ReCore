@@ -1,6 +1,6 @@
 # Medabots on PC (native build) — test
 
-The decompiled C of Medabots: Rokusho Version runs as a 32-bit Windows program, with a small layer
+The decompiled C of Medabots: Rokusho Version runs as a 64-bit program on Windows and Linux, with a small layer
 (`platform/pc/`) standing in for the GBA hardware. It is not an emulator: the game's own C is compiled for the PC.
 
 Status: test. It plays through the intro, title screen and menu into the first field scene, loads a save from
@@ -15,7 +15,13 @@ the original game and runs a Robattle from start to end (intro, team select, com
   reserves those areas in it first.
 - **The ROM is loaded as data.** It is the GBA build of this same tree, so every data symbol the C does not define
   (the `.s` files under data/, graphics/, sound/ and the maps) is linked to its address in the GBA ELF
-  (`build_native/defsyms.ld`).
+  (`build_native/defsyms.s`).
+- **64 bits, 4-byte pointers in the data.** The game's structs and the ROM hold the GBA's 4-byte addresses, so every
+  pointer kept in memory is written `Type *PTR32 name` (`include/ptr32.h`; Clang's `__ptr32`), and the program, its
+  heap and its stack stay below 2 GB. Locals and parameters are plain pointers. A `**` whose target is a stored
+  pointer is `Type *PTR32 *`; the build stops where two of a file's declarations disagree, but not where two files'
+  do: a prototype must be the definition's. `tools/native/ptr32_ir.py` corrects the compiler's intermediate code:
+  32-bit indexes wrap as on the GBA (`list[i - 1]` with i = 0), and the tables and calls Clang gets wrong.
 - **Calls into the ROM.** Function pointers kept in the ROM data still hold GBA addresses. The ROM cannot run as
   x86 code, so such a call faults; the fault handler finds the native function in `funcs.txt` and resumes there.
 - **One frame.** `VBlankIntrWait` (`port_main.c`) runs the VBlank interrupt, then the 160 lines with their
@@ -34,19 +40,16 @@ the original game and runs a Robattle from start to end (intro, team select, com
   The cache and `medabots.sav` live in `%APPDATA%/Medabots/Medabots Native/`, or next to the exe when
   `portable.txt` is there (the dev build writes one).
 
-GCC is told not to assume array bounds in loops (`-fno-aggressive-loop-optimizations`): the decompiled C reads
-past the end of inner arrays the way the GBA build does (battle_queue_sort walks `actionQueue[0]` into the next
-row), and GCC 16 had turned that function into a trap.
-
 Changes to the shared C are small and under `#ifdef PORTABLE`: the register pins (`asm("rN")`), the DMA hook
-(`DMA_KICK`) and two sound hooks in sound_driver.c (`PORT_SOUND_FIFO_PRELOAD`, `PORT_SOUND_WAVE_LOADED`).
+(`DMA_KICK`), sound_driver.c's nested functions (GCC only) as plain ones and two sound hooks in sound_driver.c (`PORT_SOUND_FIFO_PRELOAD`, `PORT_SOUND_WAVE_LOADED`).
 
 ## Build (Windows)
 
 Needs the toolchain of `../Medabots` (w64devkit + arm-gcc, for the GBA ROM), `baserom.gba` and `tools/agbcc` as in
 INSTALL.md, plus:
 
-- `D:/build-tools/w64devkit-x86` (32-bit GCC, w64devkit x86 2.12.0) or env `MEDABOTS_NATIVE_CC`
+- `D:/build-tools/llvm-mingw-x86_64` ([llvm-mingw](https://github.com/mstorsjo/llvm-mingw) msvcrt x86_64, Clang 23.1) or
+  its `bin` folder in env `MEDABOTS_NATIVE_CC`
 - `D:/build-tools/SDL2-2.32.10` (SDL2 MinGW development package) or env `MEDABOTS_SDL2`
 
 ```
@@ -56,6 +59,18 @@ py -3.12 tools/native/build.py --no-rom  # reuse the GBA build
 
 The build also writes `build_native/patches/` (medabots.bps is rebuilt when the image changes; it needs the
 Rokusho (USA) ROM, found by `../Medabots/tools/roms.py`).
+
+### Linux
+
+Built on Linux from this source and the kit (`tools/native/build_kit.py` on Windows: the GBA side and the
+translations), with Clang and lld. `tools/native/linux/setup.sh` prepares a Debian 13 machine once, with a Debian 11
+to build against (glibc 2.31, so it runs there and on anything newer) and its SDL2; `tools/native/linux/build.sh SOURCE KIT`
+builds. `platform/pc/port_os_linux.c` is what differs from Windows (`port_os.h`): memory, faults, the file picker
+(zenity or kdialog).
+
+The tests run there too (`python3 tools/native/tests/run_all.py`, with python3-opencv, python3-pil and ffmpeg), from a
+desktop session: with no screen SDL draws in software, which rounds the 3D field's corners to whole pixels (on Windows
+too), and `test_voxel_join` fails. `test_struct_layout` (it checks both systems) and `test_save_convert` need Windows.
 
 ### Expanded build (the full bot list)
 

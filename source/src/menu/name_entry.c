@@ -16,7 +16,7 @@ void port_ui_text(int screen); // platform/pc/port_text.c
 extern const int gNameGridPages;
 extern const int gNameGridTileCount;   // the box's tiles, loaded once; each page's after them, when it is shown
 extern const u8 gNameGridTiles[];
-extern const u8 *const gNameGridPageTiles[4];
+extern const u8 *PTR32 const gNameGridPageTiles[4];
 extern const int gNameGridPageTileCount[4];
 extern const u16 gNameGridBg1[4][9 * 32];
 extern const int gNameGridBg2Count;

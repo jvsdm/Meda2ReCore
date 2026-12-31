@@ -255,7 +255,7 @@ static u32 sound_seq_read_u32(struct SoundTrack *track) {
 }
 
 static void sound_track_start_drum(struct SoundTrack *track, u8 note) {
-    struct SoundWork **pw = &gSoundWork;
+    struct SoundWork *PTR32 *pw = &gSoundWork;
     struct SoundDrumKit *tbl = (*pw)->drumKit;
     s32 idx = note - tbl->base;
 
@@ -727,7 +727,7 @@ void sound_engine_update(void) {
     }
 
     {
-        register struct SoundWork **wp asm("r0") = &gSoundWork;
+        register struct SoundWork *PTR32 *wp asm("r0") = &gSoundWork;
         track = (*wp)->tracks;
     }
     override = &track[4];

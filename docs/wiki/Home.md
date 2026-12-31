@@ -1,6 +1,6 @@
 # Meda2 ReCore
 
-Meda2 ReCore is Medabots for the Game Boy Advance as a native Windows program. It is built from the game's
+Meda2 ReCore is Medabots for the Game Boy Advance as a native Windows and Linux program. It is built from the game's
 decompilation, so it is not an emulator. It holds the content of Medabots Expanded: 328 Medabots, every Medal,
 the Medachange and the event fixes.
 

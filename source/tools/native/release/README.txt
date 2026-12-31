@@ -1,7 +1,7 @@
 Meda2 ReCore {VERSION}
 =====================
 
-Medabots (Game Boy Advance) as a Windows program, built from the game's decompilation, with the content of
+Medabots (Game Boy Advance) as a Windows and Linux program, built from the game's decompilation, with the content of
 Medabots Expanded (328 Medabots). It is an unofficial fan project.
 
 You need your own copy of the game. This package holds no part of it.
@@ -10,7 +10,7 @@ You need your own copy of the game. This package holds no part of it.
 Starting
 --------
 
-1. Unzip the folder anywhere and run meda2recore.exe.
+1. Unzip the folder anywhere and run meda2recore.exe (on Linux, meda2recore).
 2. The first time, choose your language and pick the .gba file of your Medabots cartridge: Rokusho or Metabee,
    USA or Europe. You can also drag the file onto the window. It is checked and set up once; after that the game
    starts straight away.
@@ -18,8 +18,8 @@ Starting
 4. Optional: your own ROMs of Shingata Medarot and Medarot Navi (Japan, Kabuto or Kuwagata) add their Medabots
    and rulesets. Give them on the same screen, or later in OPTIONS, tab MODS.
 
-Saves, options and the prepared game are kept in %APPDATA%\Meda2 ReCore. To keep everything next to
-meda2recore.exe instead (on a USB stick, say), create an empty file named portable.txt next to it.
+Saves, options and the prepared game are kept in %APPDATA%\Meda2 ReCore (on Linux, ~/.local/share/Meda2 ReCore).
+To keep everything next to the program instead (on a USB stick, say), create an empty file named portable.txt next to it.
 
 
 Playing
@@ -32,7 +32,7 @@ entry of the field menu).
 
 Languages: English, Spanish, Brazilian Portuguese and Japanese.
 
-Needs Windows 10 or later.
+Needs 64-bit Windows 10 or later, or 64-bit Linux on a PC (glibc 2.31 or later: Debian 11, Ubuntu 20.04, or newer).
 
 
 Mods

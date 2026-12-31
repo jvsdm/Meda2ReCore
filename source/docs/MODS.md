@@ -230,7 +230,7 @@ its legs and its three Drives); `legs` and `drives` change them field by field.
 |---|---|
 | `form` | 1-53: the game's form (`--mod-check` prints `medachange: form N`) |
 | `legs` | `leg_type` (100-106), `propulsion`, `evasion`, `defense`, `proximity`, `remoteness` (0-255) |
-| `drives.a`, `.b`, `.c` | the Drives that take the place of head, right arm and left arm in the form: `technique` (0-70), `type`, `success`, `power`, `effect`, `anim` (255 = the technique's; or the name of one of the mod's [moves](#moves)), `emit` ([dx, dy], -128 to 127), `chain`, `class`, `amount` (0-255) |
+| `drives.a`, `.b`, `.c` | the Drives that take the place of head, right arm and left arm in the form: `technique` (0-70), `type`, `success`, `power`, `effect`, `anim` (255 = the technique's; or the name of one of the mod's [moves](#moves)), `emit` ([dx, dy], -128 to 127), `chain`, `class`, `amount` (0-255), `mf` (0-80: the Medaforce it costs, only where [the Drive pays](#medachange-paid-by-the-drive); left out: what the form's own Drive costs) |
 
 The form's picture is in the Navi pack: with the pack off the bot has no Medachange (`--mod-check` says so). It
 transforms in every ruleset the mod plays in, CUSTOM and the mod's own included.
@@ -296,9 +296,29 @@ is one: 2CORE plus two extra Medabots. A mod with rulesets needs no `bots/` fold
 | `name` | at most 16 characters; a text, or one per language (`en-US` required) |
 | `description` | at most 90 characters, two lines on the RULES screen (`|` breaks the line) |
 | `base` | `2core`, `shingata` or `navi`: the ruleset it starts from (its story, Medals, fixed encounters; `shingata` and `navi` need that pack). `none`: a total conversion; it plays on 2CORE's tables with none of the groups the Expanded adds, and the mod brings the rest |
-| `bots` | bot keys of the Expanded's fixed encounters (`data/encounters_new.json`: `core/...`, `shingata/...`, `navi/...`, `binario/...`): every group of each one is added to the base's. Optional with `base: none` |
+| `bots` | bot keys of the Expanded's fixed encounters (`data/encounters_new.json`: `core/...`, `shingata/...`, `navi/...`, `binario/...`): every group of each one is added to the base's. Optional with `base: none` and with `medachange` |
+| `medachange` | `drive`: [the Drive pays for the Medachange](#medachange-paid-by-the-drive). `gauge`, or left out: the game's own way, a full gauge |
 
 Up to 4 rulesets a mod, 32 bots a ruleset. A save made with a mod's ruleset waits, locked, while the mod is off.
+
+### Medachange paid by the Drive
+
+The game asks for a full Medaforce gauge and a whole action to transform. With `"medachange": "drive"` in the ruleset:
+
+- Transforming is free. It still needs the four parts of the set, none broken.
+- It comes in the same action as a Drive: MF, Medachange, then the Drive. The Medabot stays in the form, hit or miss, until
+  Change back, which works the same way: the Medabot changes back and uses the part picked.
+- Each Drive has its cost, 0 to 80 of the gauge, paid each time it is used. Most cost nothing. The strong ones cost 20, 40 or
+  60. The gauge shows how much would go. With less than that the Drive cannot be picked ("MF low").
+- Force Bind stops anyone from transforming. A Medabot already in its form stays in it and keeps its Drives.
+- Opponents transform about once in four choices, when they have the Medaforce for a Drive. They never pick one they cannot pay.
+- Link battles keep the game's own way.
+- The attack's scene shows the change, about a second, and then the move. How the Medabot moves in it follows the
+  `leg_type` of the form, the mod's own if it gives one. A Drive without that scene (support, or the option that skips
+  the battle scenes) shows no change.
+
+`mods_example/drive_medachange` is NAVI with this rule (it needs the Navi pack): copy it to `mods/` to play it. A mod's bot
+sets its own costs with `mf` in its [Drives](#medachange-optional).
 
 ### `start`: how a new game begins
 

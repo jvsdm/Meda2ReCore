@@ -213,7 +213,7 @@ void status_init_portrait(void) {
     fill = 0;
     CpuFastSet(&fill, (void *)SPRITE_WORK_ADDR, 0x01000426);
     gMedabotSpriteSlots = (struct MedabotSpriteSlot *)slots;
-    init_sprite_tree(obj, (u8 *)gSpriteWork, (struct SpriteNodeDesc **)gMedabotSpriteNodeDescs,
+    init_sprite_tree(obj, (u8 *)gSpriteWork, (struct SpriteNodeDesc *PTR32 *)gMedabotSpriteNodeDescs,
                      (struct SpriteNodeOam *)oam_buf);
     obj->oams = (struct SpriteNodeOam *)oam_buf;
     setup_medabot_part_sprites(gSpriteWork->oamBuf, obj, gGameWork.shownHead, gGameWork.shownRightArm,

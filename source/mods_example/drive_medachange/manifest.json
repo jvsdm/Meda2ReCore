@@ -1,0 +1,20 @@
+{
+ "id": "drive_medachange",
+ "name": "Drive Medachange",
+ "version": "1.0",
+ "api": 1,
+ "author": "Meda2 ReCore",
+ "rulesets": [
+  {
+   "key": "drive_mc",
+   "name": { "en-US": "NAVI: DRIVE MF", "pt-BR": "NAVI: DRIVE MF", "es": "NAVI: DRIVE MF" },
+   "description": {
+    "en-US": "NAVI, with a free Medachange:|each Drive has its own cost.",
+    "pt-BR": "NAVI com Medachange de graça:|cada Drive tem o seu custo.",
+    "es": "NAVI con Medachange gratis:|cada Drive tiene su coste."
+   },
+   "base": "navi",
+   "medachange": "drive"
+  }
+ ]
+}

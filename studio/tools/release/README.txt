@@ -6,7 +6,7 @@ rulesets. It is optional: you only need it to make mods.
 
 Meda2Studio and Meda2 ReCore always go together. Use the Studio with the Meda2 ReCore of the same release:
 
-1. Download meda2recore-{VERSION}-win32.zip and meda2studio-{VERSION}-win-x64.zip from the same release.
+1. Download meda2recore-{VERSION}-win64.zip and meda2studio-{VERSION}-win-x64.zip from the same release.
 2. Unzip both in the same place. The Studio lands in meda2recore-{VERSION}\studio, next to the game.
 3. Run studio\Meda2Studio.exe. It finds meda2recore.exe in the folder above.
 

@@ -16,7 +16,7 @@ void port_sprite_frame(u32 frame, s32 x, s32 y); // a sprite the PC text layer d
 extern s16 gPortObjX[128];
 extern s16 gPortObjDx[128];
 extern u8 gPortObjFx[128]; // entries a field effect placed (scene_3d.c): the field's, wherever they are
-extern const u16 *gPortObjPal[128]; // a mod bot's own colours (platform/pc/port_mod_pal.c)
+extern const u16 *PTR32 gPortObjPal[128]; // a mod bot's own colours (platform/pc/port_mod_pal.c)
 extern u16 gPortObjPalA2[128];
 extern u8 gPortObjGlyph[128];   // the entry's glyph in the language's sprite font, 0 = VRAM (port_ppu.c)
 extern u8 gPortSprGlyph[128];   // by sprite slot (platform/pc/port_kana.c port_spr_frame)
@@ -43,7 +43,7 @@ void build_sprite_oam(void) {
     struct SpriteEntry *obj;
     s32 i, count, j, oamIdx, affIdx, dbl, affBits;
     s32 px, py, w, h;
-    struct SpriteFrame *const *frameSet;
+    struct SpriteFrame *PTR32 const *frameSet;
     struct SpritePart *part;
     struct OamData *oam;
 #ifdef PORTABLE
