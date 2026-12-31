@@ -1,0 +1,42 @@
+{
+ "version": "1.1-beta-2",
+ "imageSize": 11068380,
+ "packages": {
+  "win64": {
+   "file": "packages/win64.bin",
+   "size": 9681318,
+   "sha256": "a77b880c3f1b748b632e17bbab25c70fc6d43fa9a199757d7b508990e152ce8a"
+  },
+  "linux64": {
+   "file": "packages/linux64.bin",
+   "size": 9703957,
+   "sha256": "163aa4b5f71bb2ad8c07da9087a6d77d10058df9663064a53bb21e5fa1eb62f1"
+  }
+ },
+ "roms": [
+  {
+   "name": "Medabots: Rokusho Version (USA)",
+   "crc32": "E144DED2"
+  },
+  {
+   "name": "Medabots: Metabee Version (USA)",
+   "crc32": "59F208FC",
+   "patch": "metabee_us.bps"
+  },
+  {
+   "name": "Medabots: Rokusho Version (Europe)",
+   "crc32": "A519FEB5",
+   "patch": "rokusho_eu.bps"
+  },
+  {
+   "name": "Medabots: Rokusho Version (Europe, other dump)",
+   "crc32": "29A4E8F2",
+   "patch": "rokusho_eu_gbatemp.bps"
+  },
+  {
+   "name": "Medabots: Metabee Version (Europe)",
+   "crc32": "7E58E4ED",
+   "patch": "metabee_eu.bps"
+  }
+ ]
+}

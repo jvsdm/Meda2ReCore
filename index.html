@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meda2 ReCore: setup</title>
+<meta name="description" content="Make your ready-to-play copy of Meda2 ReCore from your own Medabots ROM, in the browser.">
+<link rel="icon" href="logo.png">
+<style>
+@font-face { font-family: Silkscreen; src: url(fonts/Silkscreen-Regular.ttf); font-display: swap; }
+:root { --ink: #10240a; --panel: #43e600; --line: #0b7a1c; --bg: #24589c; --gold: #ffd21f; --red: #a80f00; color-scheme: light; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; color: #fff; font: 17px/1.55 system-ui, "Segoe UI", sans-serif; background: var(--bg)
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='96'%3E%3Cpath d='M28 0v16L0 32v32l28 16v16M28 16l28 16v32L28 80' fill='none' stroke='%232d64ab' stroke-width='2'/%3E%3C/svg%3E"); }
+main { max-width: 660px; margin: 0 auto; padding: 28px 18px 56px; }
+h1, h2, button, .step, label.pick { font-family: Silkscreen, monospace; font-weight: 400; }
+h1 { font-size: clamp(28px, 7.5vw, 44px); line-height: 1.05; margin: 0; color: var(--gold); text-shadow: 3px 3px 0 var(--red); text-wrap: balance; }
+h2 { font-size: 20px; margin: 36px 0 8px; color: var(--gold); text-shadow: 2px 2px 0 var(--red); }
+a { color: #fff; }
+.head { display: flex; align-items: center; gap: 18px; margin-bottom: 14px; }
+.head img { width: clamp(76px, 20vw, 112px); height: auto; flex: none; }
+.langs { display: flex; justify-content: flex-end; gap: 6px; margin-bottom: 14px; }
+.langs button { font-size: 14px; padding: 6px 10px; background: transparent; color: #fff; border: 2px solid transparent; cursor: pointer; }
+.langs button[aria-pressed=true] { border-color: var(--gold); color: var(--gold); }
+.panel { background: var(--panel); color: var(--ink); border: 3px solid var(--line); border-radius: 6px; padding: 20px; margin-top: 24px; }
+.step { font-size: 18px; margin: 24px 0 10px; }
+.step:first-child { margin-top: 0; }
+.choices { position: relative; display: flex; flex-wrap: wrap; gap: 8px; }
+.choices input { position: absolute; opacity: 0; }
+label.pick { cursor: pointer; padding: 9px 16px; border: 2px solid var(--line); border-radius: 4px; }
+.choices input:checked + label { background: var(--ink); color: #fff; border-color: var(--ink); }
+.choices input:focus-visible + label, button:focus-visible, .drop:focus-within, a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.drop { position: relative; display: block; background: #eaffdf; border: 2px dashed var(--line); border-radius: 4px; padding: 22px 16px; text-align: center; cursor: pointer; }
+.drop.small { padding: 12px 16px; }
+.drop.over { background: #fff; border-style: solid; }
+.drop.good { border-style: solid; }
+.drop input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.drop b { display: block; overflow-wrap: anywhere; }
+.drop .bad { color: #8d0d00; }
+#go { width: 100%; font-size: 20px; padding: 14px; margin-top: 24px; background: var(--red); color: #fff; border: 0; border-radius: 4px; cursor: pointer; }
+#go:hover:not(:disabled) { background: #c81500; }
+#go:disabled { background: #2c7a1d; color: #dff7d3; cursor: not-allowed; }
+#status { margin: 12px 0 0; }
+#status:empty { display: none; }
+#status.bad { background: #fff; color: #8d0d00; padding: 10px 12px; border-radius: 4px; }
+.small-print { font-size: 15px; margin: 12px 0 0; }
+#next { background: #eaffdf; color: var(--ink); border: 3px solid var(--line); border-radius: 6px; padding: 18px 20px; margin-top: 16px; }
+#next h2 { margin: 0 0 8px; color: var(--ink); text-shadow: none; }
+#next ol { margin: 0; padding-left: 22px; }
+#next a { color: var(--ink); overflow-wrap: anywhere; }
+table { width: 100%; border-collapse: collapse; }
+td { padding: 6px 8px 6px 0; border-bottom: 1px solid #6f9fd8; }
+td:last-child { font-family: ui-monospace, Consolas, monospace; text-align: right; padding-right: 0; }
+code { font-family: ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+.kofi { margin: 28px 0 0; text-align: center; }
+.kofi a { display: inline-block; margin-top: 8px; border-radius: 10px; }
+.kofi img { display: block; width: 268px; max-width: 100%; height: auto; }
+[data-lang]:not(.on) { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <div class="langs"><button type="button" data-set="en" lang="en">English</button><button type="button" data-set="pt" lang="pt-BR">Português</button></div>
+  <div class="head"><img src="logo.png" width="256" height="256" alt=""><h1>Meda2 ReCore<br><span data-t="setup"></span></h1></div>
+  <p><span data-t="intro"></span> <span id="version"></span></p>
+
+  <form class="panel" id="form">
+    <p class="step" data-t="s1"></p>
+    <div class="choices" id="systems" role="radiogroup" data-label="s1"></div>
+    <p class="small-print" id="nopc" data-t="nopc" hidden></p>
+    <p class="step" data-t="s2"></p>
+    <div class="choices" id="languages" role="radiogroup" data-label="s2"></div>
+    <p class="step" data-t="s3"></p>
+    <label class="drop" id="romdrop"><input type="file" id="rom"><b id="romname"></b><span id="romnote" role="status"></span></label>
+    <p class="step" data-t="s4"></p>
+    <label class="drop small" id="savedrop"><input type="file" id="save"><b id="savename"></b><span id="savenote" role="status"></span></label>
+    <button id="go" disabled></button>
+    <p id="status" role="status"></p>
+    <p class="small-print" data-t="own"></p>
+  </form>
+
+  <section id="next" hidden tabindex="-1">
+    <h2 data-t="nextH"></h2>
+    <ol id="steps"></ol>
+    <p class="small-print"><span data-t="again"></span> <a id="file"></a></p>
+  </section>
+
+  <h2 data-t="updH"></h2>
+  <p data-t="updP"></p>
+
+  <h2 data-t="romsH"></h2>
+  <p data-t="romsP"></p>
+  <table id="roms"></table>
+
+  <h2 data-t="aboutH"></h2>
+  <div data-lang="en">
+    <p>Meda2 ReCore is Medabots for the Game Boy Advance as a native PC game, built from the game's decompilation. This page does what the game does on its first start. If you prefer, get the plain package from the <a href="https://github.com/jvsdm/Meda2ReCore/releases">releases</a> and give it your ROM there.</p>
+    <p>Shingata Medarot and Medarot Navi ROMs add their Medabots. Give them inside the game, in OPTIONS, tab MODS.</p>
+    <p>The <a href="https://github.com/jvsdm/Meda2ReCore">code</a>, the <a href="https://github.com/jvsdm/Meda2ReCore/blob/main/docs/wiki/Home.md">guide</a> and <a href="https://github.com/jvsdm/Meda2ReCore/issues">bug reports</a> are on GitHub, with the credits.</p>
+    <p><strong>AI disclaimer:</strong> this project was made with heavy AI use. Most of the code, the reverse engineering, the expansion and some of the testing were done by an AI assistant, directed and reviewed by jvsdm. No art was made with AI. Some of the dialog was translated or inserted using AI.</p>
+    <p>A fan project with no link to the owners of Medabots. There is no ROM here: you need your own copy of the game.</p>
+  </div>
+  <div data-lang="pt">
+    <p>O Meda2 ReCore é o Medabots de Game Boy Advance como jogo de PC, feito a partir da decompilação. Esta página faz o que o jogo faz na primeira abertura. Se preferir, baixe o pacote comum nos <a href="https://github.com/jvsdm/Meda2ReCore/releases">lançamentos</a> e escolha a ROM por lá.</p>
+    <p>As ROMs de Shingata Medarot e Medarot Navi acrescentam os Medabots delas. Escolha essas dentro do jogo, em OPÇÕES, aba MODS.</p>
+    <p>O <a href="https://github.com/jvsdm/Meda2ReCore">código</a>, o <a href="https://github.com/jvsdm/Meda2ReCore/blob/main/docs/wiki/Home.md">guia</a> e os <a href="https://github.com/jvsdm/Meda2ReCore/issues">avisos de bug</a> ficam no GitHub, junto com os créditos.</p>
+    <p><strong>Aviso de IA:</strong> este projeto foi feito com uso pesado de IA. A maior parte do código, da engenharia reversa, da expansão e parte dos testes foram feitos por um assistente de IA, dirigido e revisado por jvsdm. Nenhuma arte foi feita com IA. Parte dos diálogos foi traduzida ou inserida com IA.</p>
+    <p>Projeto de fãs, sem ligação com os donos de Medabots. Aqui não tem ROM: você precisa ter o jogo.</p>
+  </div>
+
+  <p class="kofi"><span data-t="kofi"></span><br><a href="https://ko-fi.com/J2X82BDCEW"><img src="kofi.svg" width="268" height="36" alt="Support me on Ko-fi"></a></p>
+</main>
+<script type="module">
+import { applyBps, crc32, hex } from "./bps.js";
+import { addToTarGz, addToZip } from "./archive.js";
+import { findSave } from "./save.js";
+
+const TEXT = {
+  en: {
+    setup: "Setup", intro: "Give this page your own Medabots ROM and download the game ready to play.",
+    s1: "1. Your computer", s2: "2. Game language", s3: "3. Your ROM", s4: "4. Medabots Expanded save (optional)",
+    nopc: "The game runs on Windows and Linux computers. You can make the file here and take it to one.",
+    romPick: "Choose a ROM or drop it here", romNote: "The ROM stays on your device. Nothing is uploaded.",
+    savePick: "Choose a .sav or drop it here", saveNote: "It goes to the first free save slot.",
+    go: (mb) => `Make my game (${mb} MB)`, wait: "Choose your ROM first",
+    own: "The file you get has the game made from your ROM inside. It is for you: please do not share it.",
+    version: (v) => `Version ${v}${v.includes("beta") ? ", a test version" : ""}.`,
+    ok: (n) => `${n}. Good to go.`, saveOk: "Save found.",
+    zip: "This is a compressed file. Extract the .gba first and choose that.",
+    unknown: (c) => `This ROM is not on the list below (CRC32 ${c}). It may be patched, or be another game.`,
+    saveBad: "This is not a Medabots save. The game will be made without it.",
+    getting: (p) => `Downloading the game: ${p}%`, making: "Putting your game together…",
+    done: (f) => `Done: ${f}. Check your downloads.`,
+    net: "Could not download the game. Check your connection and try again.", fail: (e) => `Could not make the game: ${e}.`,
+    old: "This browser is too old for this page. Update it, or get the plain package from the releases.",
+    nextH: "Now, to play", again: "The download did not start? Save it here:",
+    win: ["Extract the zip anywhere. Do not run the game from inside it.", "Open `meda2recore.exe`.", "If Windows shows a blue warning, choose More info, then Run anyway: the program is new and has no paid signature."],
+    linux: ["Unpack the file anywhere.", "Run `./meda2recore` in the folder it makes."],
+    updH: "Updating", updP: "Your saves and options are kept apart from the game's folder. When a new version comes out, make it here again and use the new folder: your saves will be there. You only need to give a save once.",
+    romsH: "ROMs that work", romsP: "Any of these, clean, outside a zip. The page tells them apart by CRC32.", aboutH: "About",
+    kofi: "The game is free. If you want to support the project, there is a Ko-fi. It is never required.",
+  },
+  pt: {
+    setup: "Instalação", intro: "Escolha a sua própria ROM de Medabots e baixe o jogo pronto para jogar.",
+    s1: "1. Seu computador", s2: "2. Idioma do jogo", s3: "3. Sua ROM", s4: "4. Save do Medabots Expanded (opcional)",
+    nopc: "O jogo roda em computadores com Windows ou Linux. Dá para montar o arquivo aqui e levar para um.",
+    romPick: "Escolha a ROM ou solte aqui", romNote: "A ROM não sai do seu aparelho. Nada é enviado.",
+    savePick: "Escolha um .sav ou solte aqui", saveNote: "Ele vai para o primeiro espaço de save livre.",
+    go: (mb) => `Montar meu jogo (${mb} MB)`, wait: "Escolha a ROM primeiro",
+    own: "O arquivo que você baixa leva o jogo feito com a sua ROM. Ele é só para você: não compartilhe, por favor.",
+    version: (v) => `Versão ${v}${v.includes("beta") ? ", de teste" : ""}.`,
+    ok: (n) => `${n}. Tudo certo.`, saveOk: "Save encontrado.",
+    zip: "Este arquivo está compactado. Extraia o .gba e escolha ele.",
+    unknown: (c) => `Esta ROM não está na lista abaixo (CRC32 ${c}). Ela pode ter algum patch, ou ser outro jogo.`,
+    saveBad: "Isto não é um save de Medabots. O jogo vai ser montado sem ele.",
+    getting: (p) => `Baixando o jogo: ${p}%`, making: "Montando o seu jogo…",
+    done: (f) => `Pronto: ${f}. Veja nos seus downloads.`,
+    net: "Não deu para baixar o jogo. Confira a conexão e tente de novo.", fail: (e) => `Não deu para montar o jogo: ${e}.`,
+    old: "Este navegador é antigo demais para esta página. Atualize, ou baixe o pacote comum nos lançamentos.",
+    nextH: "Agora, para jogar", again: "O download não começou? Salve por aqui:",
+    win: ["Extraia o zip em qualquer pasta. Não abra o jogo de dentro dele.", "Abra o `meda2recore.exe`.", "Se o Windows mostrar um aviso azul, escolha Mais informações e depois Executar assim mesmo: o programa é novo e não tem assinatura paga."],
+    linux: ["Descompacte o arquivo em qualquer pasta.", "Rode `./meda2recore` na pasta que aparecer."],
+    updH: "Atualizar", updP: "Seus saves e opções ficam guardados fora da pasta do jogo. Quando sair uma versão nova, monte aqui de novo e use a pasta nova: seus saves vão estar lá. O save só precisa ser dado uma vez.",
+    romsH: "ROMs que servem", romsP: "Qualquer uma destas, limpa e fora do zip. A página reconhece cada uma pelo CRC32.", aboutH: "Sobre",
+    kofi: "O jogo é de graça. Se quiser apoiar o projeto, tem um Ko-fi. Nunca é obrigatório.",
+  },
+};
+const SYSTEMS = { win64: "Windows", linux64: "Linux" };
+const LANGUAGES = { "en-US": "English", es: "Español", "pt-BR": "Português", ja: "日本語" };
+
+const $ = (s) => document.querySelector(s);
+const chosen = (name) => new FormData($("#form")).get(name);
+let lang = "en", picked = false, data = null, rom = null, save = null, busy = false, madeFor = null;
+const said = { rom: null, save: null, status: null };   // [key, ...values], or null
+const BAD = ["zip", "unknown", "saveBad", "net", "fail", "old"];
+
+function line(id, what, otherwise = "") {
+  const e = $(id), v = what && TEXT[lang][what[0]];
+  e.textContent = !what ? otherwise : typeof v === "function" ? v(...what.slice(1)) : v;
+  e.classList.toggle("bad", !!what && BAD.includes(what[0]));
+}
+
+function draw() {
+  const t = TEXT[lang], pack = data && data.packages[chosen("system")];
+  document.documentElement.lang = lang === "pt" ? "pt-BR" : "en";
+  document.querySelectorAll("[data-t]").forEach((e) => { e.textContent = t[e.dataset.t]; });
+  document.querySelectorAll("[data-label]").forEach((e) => e.setAttribute("aria-label", t[e.dataset.label]));
+  document.querySelectorAll("[data-lang]").forEach((e) => e.classList.toggle("on", e.dataset.lang === lang));
+  document.querySelectorAll("[data-set]").forEach((e) => e.setAttribute("aria-pressed", e.dataset.set === lang));
+  $("#version").textContent = data ? t.version(data.version) : "";
+  $("#romname").textContent = rom?.name || t.romPick;
+  $("#savename").textContent = save?.name || t.savePick;
+  line("#romnote", said.rom, t.romNote);
+  line("#savenote", said.save, t.saveNote);
+  line("#status", said.status);
+  $("#romdrop").classList.toggle("good", !!rom?.found);
+  $("#savedrop").classList.toggle("good", !!save?.data);
+  $("#go").disabled = busy || !rom?.found || !pack;
+  $("#go").textContent = rom?.found && pack ? t.go(Math.round((pack.size + data.imageSize * 0.56) / 1e6))   // the image, compressed
+    : t.wait;
+  $("#next").hidden = !madeFor;
+  $("#steps").replaceChildren(...(t[madeFor === "linux64" ? "linux" : "win"]).map((s) => {
+    const li = document.createElement("li");
+    s.split("`").forEach((p, i) => li.append(i % 2 ? Object.assign(document.createElement("code"), { textContent: p }) : p));
+    return li;
+  }));
+}
+
+function options(box, name, list, first) {
+  for (const [value, label] of Object.entries(list)) {
+    const id = name + "-" + value;
+    $(box).append(Object.assign(document.createElement("input"), { type: "radio", name, id, value, checked: value === first }),
+      Object.assign(document.createElement("label"), { className: "pick", htmlFor: id, textContent: label }));
+  }
+}
+
+async function takeRom(file) {
+  const b = new Uint8Array(await file.arrayBuffer()), crc = hex(crc32(b));
+  const packed = [[0x50, 0x4b], [0x37, 0x7a], [0x52, 0x61]].some(([x, y]) => b[0] === x && b[1] === y);
+  const found = data?.roms.find((r) => r.crc32 === crc);
+  rom = { name: file.name, data: b, found };
+  said.rom = !data ? null : found ? ["ok", found.name] : packed ? ["zip"] : ["unknown", crc];
+}
+
+async function takeSave(file) {
+  save = { name: file.name, data: findSave(new Uint8Array(await file.arrayBuffer())) };
+  said.save = [save.data ? "saveOk" : "saveBad"];
+}
+
+async function download(file, size, tell) {
+  const lost = () => Object.assign(new Error(file), { net: true });
+  const r = await fetch(file).catch(() => null);
+  if (!r?.ok) throw lost();
+  const parts = [], from = r.body.getReader();
+  for (let n = 0; ;) {
+    const { done, value } = await from.read().catch(() => { throw lost(); });
+    if (done) return new Uint8Array(await new Blob(parts).arrayBuffer());
+    parts.push(value); n += value.length;
+    if (tell) { said.status = ["getting", Math.min(100, Math.floor(100 * n / size))]; draw(); }
+  }
+}
+
+async function make() {
+  const system = chosen("system"), pack = data.packages[system], { data: input, found } = rom, sav = save?.data;
+  const files = [{ name: "setup/language.txt", data: new TextEncoder().encode(chosen("language") + "\n") }];
+  if (sav) files.push({ name: "setup/save.sav", data: sav });
+  const [game, main, first] = await Promise.all([download(pack.file, pack.size, true), download("patches/medabots.bps"),
+    found.patch && download("patches/" + found.patch)]);
+  const sum = [...new Uint8Array(await crypto.subtle.digest("SHA-256", game))].map((x) => x.toString(16).padStart(2, "0")).join("");
+  if (sum !== pack.sha256) throw Object.assign(new Error("damaged download"), { net: true });
+  said.status = ["making"]; draw();
+  await new Promise((r) => setTimeout(r, 30));   // the line shows before the work
+  files.unshift({ name: "setup/game.bin", data: applyBps(first ? applyBps(input, first) : input, main) });
+  const out = await (system === "win64" ? addToZip : addToTarGz)(game, files);
+  const name = `meda2recore-${data.version}-${system}-ready.${system === "win64" ? "zip" : "tar.gz"}`;
+  const a = $("#file");   // stays on the page: a browser may hold a download that starts long after the click
+  if (a.href) URL.revokeObjectURL(a.href);
+  Object.assign(a, { href: URL.createObjectURL(new Blob([out])), download: name, textContent: name });
+  a.click();
+  said.status = ["done", name]; madeFor = system;
+}
+
+$("#form").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  if (busy || !rom?.found) return;
+  busy = true; madeFor = null; said.status = ["getting", 0]; draw();
+  try { await make(); } catch (e) { said.status = e.net ? ["net"] : ["fail", e.message]; }
+  busy = false; draw();
+  if (madeFor) $("#next").scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+});
+$("#form").addEventListener("change", (e) => { if (e.target.type === "radio") { picked ||= e.target.name === "language"; madeFor = null; if (!busy) said.status = null; draw(); } });
+
+for (const [drop, input, take] of [["#romdrop", "#rom", takeRom], ["#savedrop", "#save", takeSave]]) {
+  const given = async (f) => { if (f && !busy) { madeFor = null; said.status = null; await take(f); draw(); } };
+  $(input).addEventListener("change", (e) => { given(e.target.files[0]); });
+  for (const n of ["dragover", "dragleave", "drop"]) $(drop).addEventListener(n, (e) => {
+    e.preventDefault();
+    $(drop).classList.toggle("over", n === "dragover");
+    if (n === "drop") given(e.dataTransfer.files[0]);
+  });
+}
+document.querySelectorAll("[data-set]").forEach((b) => b.addEventListener("click", () => {
+  lang = b.dataset.set;
+  if (!picked) document.getElementById("language-" + (lang === "pt" ? "pt-BR" : "en-US")).checked = true;   // the game's too, until one is chosen
+  draw();
+}));
+
+const own = navigator.language.toLowerCase(), agent = navigator.userAgent, phone = /Android|iPhone|iPad/.test(agent);
+lang = own.startsWith("pt") ? "pt" : "en";
+options("#systems", "system", SYSTEMS, /Linux/.test(agent) && !phone ? "linux64" : "win64");
+options("#languages", "language", LANGUAGES, Object.keys(LANGUAGES).find((k) => k.slice(0, 2).toLowerCase() === own.slice(0, 2)) || "en-US");
+$("#nopc").hidden = !phone && !/Mac OS/.test(agent);
+draw();
+try {
+  new CompressionStream("deflate-raw");
+  data = await fetch("setup.json", { cache: "no-cache" }).then((r) => r.ok ? r.json() : Promise.reject());
+  for (const r of data.roms) {
+    const tr = $("#roms").insertRow();
+    tr.insertCell().textContent = r.name; tr.insertCell().textContent = r.crc32;
+  }
+} catch { said.status = [typeof CompressionStream === "undefined" ? "old" : "net"]; }
+draw();
+</script>
+</body>
+</html>
